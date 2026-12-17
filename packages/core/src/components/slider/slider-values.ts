@@ -163,7 +163,8 @@ function roundPercent(percent: number) {
 
 /**
  * Where a point falls along a box, from 0 at its start to 1 at its end: left
- * to right, right to left, or bottom to top.
+ * to right, right to left, or bottom to top. A point past either end gives a
+ * fraction below 0 or above 1.
  */
 function fractionAlong(
   point: { x: number; y: number },
@@ -175,7 +176,7 @@ function fractionAlong(
     : rtl
       ? (box.left + box.width - point.x) / box.width
       : (point.x - box.left) / box.width
-  return Number.isFinite(fraction) ? clamp(fraction, 0, 1) : 0
+  return Number.isFinite(fraction) ? fraction : 0
 }
 
 /** The value at a fraction of the track, unsnapped, so presses pick thumbs by distance. */

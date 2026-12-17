@@ -324,19 +324,25 @@ function sliderApiBody(
           pressedThumb
         )
         const rtl = isRTL(control)
-        const at = (x: number, y: number) =>
-          valueAt(fractionAlong({ x, y }, rect, { rtl, vertical }), range())
+        const along = (x: number, y: number) =>
+          fractionAlong({ x, y }, rect, { rtl, vertical })
+        // A drag reads past the track's ends, so a thumb grabbed off its
+        // center still reaches them once its offset is taken off.
+        const past = (x: number, y: number) => {
+          const { min, max } = range()
+          return min + along(x, y) * (max - min)
+        }
         // No text selection, and no native focus that would land elsewhere.
         event.preventDefault()
         const focused = api.internal.begin(
-          at(event.clientX, event.clientY),
+          valueAt(along(event.clientX, event.clientY), range()),
           thumb,
           event
         )
         thumbInput(focused)?.focus(pointerFocus)
         drags.start(control, event, {
           onMove: (sample) =>
-            api.internal.move(at(sample.x, sample.y), sample.event),
+            api.internal.move(past(sample.x, sample.y), sample.event),
           onEnd: (end) => api.internal.end(end),
         })
       },
