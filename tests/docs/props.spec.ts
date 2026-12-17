@@ -67,6 +67,9 @@ const components: Record<string, Component> = {
       toasts: "ToastRegionState",
       // Only changes the words of the polite pending announcement. Button's pending examples show it.
       pendingAnnouncement: "ToastRegionOptions",
+      // Turning a pause off doesn't show in a preview. The page describes both under Duration.
+      pauseOnHover: "ToastRegionOptions",
+      pauseOnWindowBlur: "ToastRegionOptions",
     },
   },
   toaster: {
