@@ -3485,19 +3485,12 @@
     }
   }
 
-  /* Shows only after 150ms and stays at least 300ms, so a quick action never flickers. */
-  :where(
-    button[data-slot],
-    [data-slot][role="menuitem"],
-    [data-slot][role="option"]
-  ) {
-    transition: filter 0s linear 0.3s;
-  }
-
+  /* Shows only after 150ms, so a quick action never flickers. A delay on the
+     element itself would also hold back a hover transition of the author's. */
   [data-slot][data-pending] {
     filter: opacity(0.6);
     cursor: progress;
-    transition-delay: 0.15s;
+    transition: filter 0s linear 0.15s;
   }
 
   /* Touch: inputs at 16px stop iOS from zooming on focus, and small targets get a 44px hit area. */
