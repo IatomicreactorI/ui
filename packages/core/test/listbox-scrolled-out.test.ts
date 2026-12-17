@@ -101,3 +101,17 @@ test("a listbox destroyed while a scrolled-out option waits stops listening", as
   expect(removed).toHaveBeenCalledWith("focusin", expect.any(Function), true)
   removed.mockRestore()
 })
+
+test("a listbox unmounted with a focused option waits for nothing", async () => {
+  const { listbox, render, destroy } = list()
+  const row = render("banana")
+  listbox.highlight(itemKey("banana"))
+  row.el.focus()
+  const added = vi.spyOn(document, "addEventListener")
+  destroy()
+  row.el.remove()
+  row.leave()
+  await settle()
+  expect(added).not.toHaveBeenCalledWith("focusin", expect.any(Function), true)
+  added.mockRestore()
+})

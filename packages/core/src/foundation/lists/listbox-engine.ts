@@ -1044,7 +1044,11 @@ function createListboxEngine(
   }
 
   let unwatchReturn: (() => void) | undefined
-  config.onDestroy?.(() => unwatchReturn?.())
+  let destroyed = false
+  config.onDestroy?.(() => {
+    destroyed = true
+    unwatchReturn?.()
+  })
 
   // A highlighted item that mounts late, like in a virtualized list, takes focus.
   function focusWhenMounted(key: string, el: HTMLElement) {
@@ -1130,7 +1134,7 @@ function createListboxEngine(
   // list, so the keys keep working and the list stays open. An item still in
   // the data only scrolled out of a virtualized list, and stays highlighted.
   function left(key: string, el: HTMLElement) {
-    if (registry.get(key) || store.get().highlighted !== key) {
+    if (destroyed || registry.get(key) || store.get().highlighted !== key) {
       return
     }
     const lost = focusMode() === "real" && config.active() && focusLost(el)
