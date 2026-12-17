@@ -671,6 +671,17 @@ const components: Record<string, Component> = {
       "ToolbarSeparatorState",
     ],
   },
+  stepper: {
+    source: "stepper/stepper.ts",
+    examples: "stepper",
+    types: [
+      "StepperOptions",
+      "StepperItemProps",
+      "StepperPanelProps",
+      "StepperState",
+      "StepperItemState",
+    ],
+  },
   timeline: {
     source: "timeline/timeline.ts",
     examples: "timeline",

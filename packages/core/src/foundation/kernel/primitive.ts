@@ -149,6 +149,8 @@ function definePrimitive<
       closed?: boolean
       /** Its items as data, when they aren't its state's `items`, like a tree's built from `paths`. */
       items?: (api: NoInfer<Api>) => unknown
+      /** The item a person sees as its value when that isn't its state's, like a stepper's first step, which a change also asks. */
+      current?: (api: NoInfer<Api>) => unknown
       /** Its closed items hide other components, like tabs, which a step can open first. */
       reveals?: boolean
       /** Whether an agent sees it now, like a field only while it has errors. */

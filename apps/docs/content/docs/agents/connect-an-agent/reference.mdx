@@ -416,14 +416,15 @@ const sizePicker = definePrimitive({
 })
 ```
 
-| Key       | Description                                                                                                            |
-| --------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `actions` | The api methods an agent can call. Development builds warn about a name the api doesn't have.                          |
-| `closed`  | Its value is always one of its items, so the bridge refuses text that names none of them.                              |
-| `items`   | A function from the api to its items, when they aren't in the state's `items`.                                         |
-| `reveals` | Its closed items, pages or closed panel hide other components. A step that can't find its component looks behind them. |
-| `shown`   | A function from the state that says whether the agent sees it now, like a field only while it has errors.              |
-| `secret`  | Its value reads `"[redacted]"` once it's filled, like a password's.                                                    |
+| Key       | Description                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `actions` | The api methods an agent can call. Development builds warn about a name the api doesn't have.                            |
+| `closed`  | Its value is always one of its items, so the bridge refuses text that names none of them.                                |
+| `current` | A function from the api to the item a person sees as its value, which can differ from its state's. A change asks it too. |
+| `items`   | A function from the api to its items, when they aren't in the state's `items`.                                           |
+| `reveals` | Its closed items, pages or closed panel hide other components. A step that can't find its component looks behind them.   |
+| `shown`   | A function from the state that says whether the agent sees it now, like a field only while it has errors.                |
+| `secret`  | Its value reads `"[redacted]"` once it's filled, like a password's.                                                      |
 
 [The Agent Key](./your-components) walks through each key with examples.
 

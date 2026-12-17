@@ -603,6 +603,7 @@ type ControlledBy<Options> = NonNullable<
 type AgentSurface = {
   actions?: string[]
   closed?: boolean
+  current?: (api: any) => unknown
   items?: (api: any) => unknown
   reveals?: boolean
   shown?: (state: any) => boolean
