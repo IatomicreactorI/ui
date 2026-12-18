@@ -1,5 +1,20 @@
 # @ui-sdk/vue
 
+## 0.1.0-beta.26
+
+### Minor Changes
+
+- de7f3e9: Add a Stepper, for a task split into steps like a checkout. Each step is a button with one tab stop, the current one has `aria-current="step"`, and it's linear by default, so people reach the next step but not the ones after it.
+- e086404: A toast region takes `pauseOnHover` and `pauseOnWindowBlur`, both true by default, to let its timers run under the pointer or while the window is inactive.
+
+### Patch Changes
+
+- 65c8808: On a page that never provides part attributes, a part no longer looks for a function as it mounts, and a Vue page ships a little less of it.
+- 016cd49: A trigger inside its popup renders its own attributes and content on the server when an async component next to it resumes during the render, instead of an empty element with the other component's attributes.
+- 4fcc053: A popup content part made with `createParts` takes an element or a function for `initialFocus`, `finalFocus` and `anchor` without a prop type warning.
+- 5070475: `useShortcut` no longer registers its shortcut during a server render that runs beside a DOM, like in a component test suite. It registers once the component mounts.
+- Updated @ui-sdk/core to 0.1.0-beta.26
+
 ## 0.1.0-beta.25
 
 ### Minor Changes

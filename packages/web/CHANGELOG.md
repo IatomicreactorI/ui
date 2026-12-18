@@ -1,5 +1,16 @@
 # @ui-sdk/web
 
+## 0.1.0-beta.26
+
+### Minor Changes
+
+- de7f3e9: Add a Stepper, for a task split into steps like a checkout. Each step is a button with one tab stop, the current one has `aria-current="step"`, and it's linear by default, so people reach the next step but not the ones after it.
+- e086404: A toast region takes `pauseOnHover` and `pauseOnWindowBlur`, both true by default, to let its timers run under the pointer or while the window is inactive.
+
+### Patch Changes
+
+- Updated @ui-sdk/core to 0.1.0-beta.26
+
 ## 0.1.0-beta.25
 
 ### Minor Changes

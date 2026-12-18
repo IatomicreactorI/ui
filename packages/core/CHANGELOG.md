@@ -1,5 +1,83 @@
 # @ui-sdk/core
 
+## 0.1.0-beta.26
+
+### Minor Changes
+
+- de7f3e9: Add a Stepper, for a task split into steps like a checkout. Each step is a button with one tab stop, the current one has `aria-current="step"`, and it's linear by default, so people reach the next step but not the ones after it.
+- e086404: A toast region takes `pauseOnHover` and `pauseOnWindowBlur`, both true by default, to let its timers run under the pointer or while the window is inactive.
+
+### Patch Changes
+
+- 065b062: An agent step on an Accordion now opens, closes or toggles a section by the label the snapshot lists for it, as it already did by value, and a section it can't find is listed by its label.
+- fbf118b: The agent tells a range Date Picker or Calendar's value is `[start, end]`: `query` says so, and `setValue` with one date says so instead of not taking. A single Date Picker's `query` no longer says its items show while it's open.
+- 8c0833c: An agent's `query` lists a menu item by its value, or by its label when it has none, instead of the id its framework made, like `v-3` in Vue or `_r_3_` in React.
+- b55be7c: An agent's `close` or `closeAll` that leaves an Accordion section open, like the one section that must stay open, now fails the step instead of passing. So do `openAll` on an Accordion and `selectAll` on a Listbox that open or select one at a time. A close of a section that is already closed still passes.
+- 71a0ca2: An agent snapshot of a row that holds many components, like a kanban column in one list item, now reads each component's row text only until it has the 200 characters it keeps, instead of walking the whole row for every component.
+- 8d970b5: Async options load the full list when a choice or a close puts a label in a Combobox's field, instead of searching for that label. Pass the change's details to `setQuery()`, as `onQueryChange={movies.setQuery}` does.
+- 8cb5e9e: A `for` you give a part, like `FieldLabel`, now wins over the one it sets, as `id` and `aria-label` do, so a server-rendered label points at a control with its own id.
+- f5b3e1f: A controlled Autocomplete with `submitOnSelect` now passes the chosen suggestion to `onSubmit`, instead of the text from before the choice.
+- 2e705a0: In `web.css`, a Calendar or Date Picker header that wraps Previous, the heading and Next, like the default one, keeps them in one row.
+- 357ee26: A Carousel that stops being rendered, like one in a popup that closes, keeps its pages and its current page until it shows again. Before, it went back to the first page, and a looping one that was still moving could throw when it came to rest.
+- d88ff94: A Carousel caught by a finger while it glides now follows the flick that lifts the finger. It waits for that scroll to end before settling on a page, instead of springing back to the page it was leaving while the browser scrolls the other way.
+- cdfe1d6: A looping carousel keeps slides coming on both sides during a long mouse or pen drag, instead of running out until the drag lets go.
+- 31a5b4e: Carousel measures its slides again when they move to a new order, so the slide in view is the active one and each slide's name and `index` follow the order on screen.
+- 1cb8742: A Carousel whose slides have a `scroll-margin` comes to rest where the browser snaps them, instead of scrolling back and forth.
+- 1e92416: `checkPattern(root, "combobox")` now passes on a list that's always open, like Command's. A list that shows before the check in the same layer as its input skips the open and close keys; one in its own popover or dialog is still checked as a popup.
+- 746d673: In `web.css`, checking or unchecking a Checkbox inside a label no longer moves the content after the label by a couple of pixels.
+- de6561c: A ColorPicker hue slider sets `--color-slider-spectrum`, every hue at full saturation whatever the color's other channels, for a hue track that doesn't fade as the color goes gray or dark.
+- cf9d84c: A combobox whose input sits in its content, and focuses as the content mounts, no longer scrolls the box around its trigger.
+- f128ea6: A controlled popup with no exit animation now keeps its content until focus has gone back to the trigger, so the content's `focusout` says where focus went instead of `null`.
+- 18134cd: A controlled Input or Textarea in Vue or Svelte keeps text typed before the page hydrated and reports it through `onValueChange`, instead of clearing it.
+- 824c4b1: `cropImage` now draws an SVG that has only a `viewBox` at its natural size, so a turned crop no longer leaves transparent edges.
+- b42cd13: Picking a day, a preset or Clear in a Date Picker fires native `input` and `change` events on its form, like a Select does. A typed date already fired them from its input.
+- 02bba95: In `web.css`, a Date Picker's input no longer ends past the date picker when a trigger or clear button follows it, so a full-width date picker no longer scrolls its container sideways.
+- 3a39f92: A mouse press with no pressure on a device without a touch screen, like a click sent through the DevTools protocol, now counts as a mouse rather than a screen reader. A Select with a search field opened this way keeps focus in the search field instead of moving it to an item.
+- 9b62f9b: Return focus to the right place when a dialog opened from another dialog's `onOpenChangeComplete` closes. The first dialog now lets go of the page before it records where focus goes back, so the second one can follow it.
+- 79f2151: A drawer that's open from the start closes on Escape before its sheet code arrives, like a dialog does.
+- 018037d: A dialog nested in a Drawer and opened with it shows above the drawer when either renders into a `container`.
+- 9f509d1: In WebKit browsers like Safari, a Drawer or a Popover shown as a sheet closed from script, like by setting `open` to false, plays its exit animation again instead of sometimes hiding at once.
+- 22d4adc: A Collapsible panel kept mounted with its own `inert={!open}` no longer stays inert after it reopens. Stopping an exit that already finished, as a reopen does, now leaves `inert` as its owner wrote it.
+- 8cf9478: A File Input takes dropped files again after an element dragged in the page was removed during its drag.
+- c34f0af: A `hiddenUntilFound` panel hidden and shown again in one framework render, like Tabs switching away and back in one React batch, no longer stays `hidden="until-found"`.
+- 39f7a01: Tab and Shift+Tab from an iframe inside an open shadow root in a modal Dialog, or another popup that keeps focus in, now wrap around the popup instead of leaving the page.
+- 375732b: Fuzzy `matchRanges` now marks a character outside the basic plane, like an emoji, whole instead of splitting it in half.
+- c8daa95: `createGridFocus`'s `keydown` documentation says it returns whether it handled the key, which an arrow at the grid's edge is, matching what it does.
+- f88f7b2: `onHighlight`'s `details.index` counts only the items, so a select-all or create option before them no longer sends a virtualizer one row too far.
+- 11ef15a: In `web.css`, a disabled Input or Textarea in an Input Group dims once, like the text beside it, instead of twice.
+- 1416f06: In `web.css`, an invalid Switch or Radio Group now shows the destructive border, and a checked Checkbox keeps it.
+- 7ea4e50: Moving the highlight with the keyboard scrolls the page too when the highlighted item is still outside the window, like in a command list that runs below the fold.
+- 4dd7b1d: A list with `items` that unmounts while one of its options has focus now lets go of its elements right away, instead of keeping them until the next press, key or focus on the page.
+- 1237923: A Menu closed by a press on something that can't take focus, like blank space or plain text, now returns focus to its trigger, as other popups do. A press on something focusable still leaves focus there. In Firefox, a popup that keeps an outside press from reaching the page now returns focus too.
+- 994190d: A second right-click that moves an open context menu keeps focus in the menu, so the arrow keys and Enter still work.
+- 580c3ee: Keyboard and pointer tracking now listens in every document a part is in, like an iframe the page renders into, not only the first one. A Tooltip or Hover Card there opens on keyboard focus again.
+- c761da9: A keyboard move to an item that renders later keeps waiting when the render it starts blurs the item focus left and keeps it in the page. In a web Calendar, Page Down from January 31 focuses February 28 again.
+- 7cabe50: A navigation menu without a viewport no longer moves focus to the previous trigger when the pointer moves from one item to another.
+- 69d6287: A popup whose content leaves the page while it animates out now ends its exit right away, instead of on a timer after it's gone.
+- e84e44f: A required radio group shows its field's error when each radio sits in a field of its own.
+- 7448d45: A Command, Combobox, Autocomplete or searchable Select that leaves the page right after typing no longer announces its results afterwards.
+- d84cef3: A radio clicked in a read-only Radio group takes the group's tab stop while it has focus, so Tab and Shift+Tab leave the group instead of stopping on the checked radio first. The same holds for a Radio or Tabs change the app cancels. Once focus leaves, the stop goes back to the checked radio.
+- 0b7442d: A Scroll Area with `stickToEnd` keeps following when a wheel at the end settles a whole pixel short of it, which happens when the browser rounds a fractional end. New content then stays in view.
+- a48b854: A modal's scroll lock keeps the page where it was on a page whose `<body>` sets the viewport's overflow, like `html, body { height: 100% } body { overflow-x: hidden }`. It used to jump to the top when the modal opened and stay there after it closed.
+- ac49a1a: A Select with `alignItemWithTrigger` no longer moves its list to put a newly picked item over the trigger while the list animates out.
+- 37dc6b9: The check of an item that's selected from the start shows without its enter animation in Select, Combobox and Listbox, so a page mounting one doesn't read every animation on it. A check still animates in once the value changes.
+- 83ae4e7: A closed Select shows a new label as soon as `itemToLabel` returns one, like a name fetched after the value, instead of keeping the old label until something else renders the value.
+- 24e6f05: In `web.css`, a Popover, Menu, Select, Combobox, Autocomplete, Date Picker or Dialog shown as a sheet keeps its background past its bottom edge, so dragging it up past its largest snap point no longer shows the page under it. The sheet's bottom border is gone too, like the Drawer's.
+- 9822eec: With reduced motion, a Drawer's backdrop, and a Popover or Dialog shown as a sheet, now fades out together with the sheet instead of clearing halfway through its fade.
+- 9d8eb4d: A plain Enter or Space shortcut no longer takes the key from a focused button, link, checkbox or radio, so the control activates as usual.
+- 8ddf4aa: The `ui-sdk` skill now covers Angular, Timeline, the `closed` snapshot entry, `query`'s `closed` and `from`, a cancelled agent change failing its step, and the shipped `bindHold`, `bindRepeat`, `createLasso` and `createTransfer`. Its combobox pattern declares the input's role on the slot.
+- 7bc722e: A Slider thumb grabbed off its center now reaches the minimum and maximum when dragged past the track's ends.
+- 27b8810: In a Tabs list that scrolls, the tab selected as the page loads, like one from the URL, now scrolls into view, and a revealed tab keeps clear of the list's `scroll-padding`.
+- 3264d32: When F6 brought focus into the toasts while nothing on the page had focus, pressing F6 again, or Tab past the last toast, now leaves the toasts instead of staying put.
+- 0a10d3b: A Trigger Menu in a Token Input opens when the owner cancels the change that typed its trigger and writes the same value back.
+- 835f976: A closed Tooltip whose content holds an element, like a `<kbd>`, no longer reads computed styles as it mounts. Only content with a hidden part, like a shortcut's keys, reads its text to name the trigger.
+- c6d02cc: A Trigger Menu's list keeps showing the items that matched while it animates out, instead of every item.
+- f2af69a: Choosing a Trigger Menu item right before a space no longer leaves two spaces in a TriggerMenuInput. The default insert's trailing space takes the place of the one already there, and the caret lands after it.
+- 51dae3e: A select's or combobox's value icon follows its item's icon when the icon fills in later, like an SVG an icon library loads.
+- c9b6d7b: Hidden form inputs and visually hidden text stay inside their containing block instead of sitting 1px past its start corner, so a layout check that measures boxes no longer reports them outside their card.
+- 48829e1: `web.css` no longer puts a 300ms transition delay on buttons, menu items and options, so a hover transition from your own classes, like Tailwind's `transition-colors`, starts at once. A pending part still dims after 150ms.
+- 3e24ef9: A controller call inside `withSource` reports the source it's given, like a keyboard press an action awaited, instead of `"programmatic"`. A controller call made from a change callback still reports `"programmatic"`.
+
 ## 0.1.0-beta.25
 
 ### Minor Changes
