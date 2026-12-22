@@ -533,7 +533,9 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
     ) {
       return
     }
-    const area = scrollAreaAt(field, el, "bottom")
+    // The area that scrolls around the field, not the field itself, like a
+    // focusable scroll area, which would always sit on its own edge.
+    const area = scrollAreaAt(field.parentElement, el, "bottom")
     if (!area) {
       return
     }

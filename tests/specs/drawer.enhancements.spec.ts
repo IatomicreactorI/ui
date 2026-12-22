@@ -208,6 +208,27 @@ test.describe("physics", { tag: "@enhancement" }, () => {
   })
 })
 
+test.describe("focus", { tag: "@enhancement" }, () => {
+  test("focusing a scrolling area inside the drawer leaves it where it is", async ({
+    page,
+    open,
+  }) => {
+    await open("drawer", { snap: "1", scroll: "" })
+    await openDrawer(page)
+    await waitForRest(page)
+    const list = page.getByRole("list", { name: "Activity" })
+    await list.evaluate(async (el) => {
+      el.tabIndex = 0
+      el.focus()
+      for (let frame = 0; frame < 20; frame++) {
+        await new Promise(requestAnimationFrame)
+      }
+    })
+    await expect(list).toBeFocused()
+    expect(await list.evaluate((el) => el.scrollTop)).toBe(0)
+  })
+})
+
 // The pointer driver's own hand-off; on a touch screen `"auto"` would pick scroll snap.
 test.describe("touch", { tag: "@enhancement" }, () => {
   test.use({ hasTouch: true })
