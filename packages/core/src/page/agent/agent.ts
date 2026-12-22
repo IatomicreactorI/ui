@@ -4046,7 +4046,8 @@ function createAgent(
      * together. A step names its component by ref, or by its label or row
      * text, whole words regardless of case and accents, so it can reach one
      * an earlier step brought onto the page. Stops at the first step that
-     * fails, and says which. A call or a step with the wrong shape, like a
+     * fails, and says which. The steps before it stay applied, with no
+     * rollback. A call or a step with the wrong shape, like a
      * value outside `args`, fails before any step runs. When `signal` aborts,
      * a step waiting on `allow` fails as cancelled and later steps don't run.
      */
