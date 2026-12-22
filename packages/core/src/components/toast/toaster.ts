@@ -89,7 +89,8 @@ type ToastOptions<Content = unknown> = {
    */
   type?: ToastType
   /**
-   * How long it shows, in ms, while nothing pauses it. `Infinity` keeps it until dismissed.
+   * How long it shows, in ms, while nothing pauses it. `Infinity` keeps it until
+   * dismissed, and 0 or less closes it as soon as it shows.
    * @defaultValue the toaster's duration, 5000, and `Infinity` for `"loading"`
    */
   duration?: number
@@ -213,7 +214,8 @@ function createToaster<Content = string>({
   overlays = sharedOverlays,
 }: {
   /**
-   * How long toasts show, in ms, unless a toast says otherwise.
+   * How long toasts show, in ms, unless a toast says otherwise. `Infinity`
+   * keeps them until dismissed.
    * @defaultValue 5000
    */
   duration?: number
