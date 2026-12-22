@@ -239,6 +239,8 @@ export {
   type ToastDismissDetails,
   type ToastDismissReason,
   type ToastOptions,
+  type ToastPromiseMessage,
+  type ToastPromiseMessages,
   type ToastType,
   type Toaster,
 } from "./toaster"

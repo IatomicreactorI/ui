@@ -16,6 +16,8 @@ export type {
   ToastOptions,
   ToastPauseReason,
   ToastProgressState,
+  ToastPromiseMessage,
+  ToastPromiseMessages,
   ToastRegionOptions,
   ToastRegionPrimitive,
   ToastRegionState,

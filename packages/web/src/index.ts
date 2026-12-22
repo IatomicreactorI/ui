@@ -100,6 +100,8 @@ export type {
   ToastItem,
   ToastOptions,
   ToastPauseReason,
+  ToastPromiseMessage,
+  ToastPromiseMessages,
   ToastRegionOptions,
   ToastRegionPrimitive,
   ToastRegionState,

@@ -135,11 +135,28 @@ type Toast<Content = unknown> = Omit<
   order: number
 }
 
-/** A message, or the options for a toast, or a function of the settled value that returns either. */
-type PromiseMessage<Content, Value> =
+/**
+ * A message, or the options for a toast, or a function of the settled value
+ * that returns either.
+ * @stable
+ */
+type ToastPromiseMessage<Content, Value> =
   | Content
   | ToastOptions<Content>
   | ((value: Value) => Content | ToastOptions<Content>)
+
+/**
+ * What `toast.promise()` shows while the Promise is pending and once it settles.
+ * @stable
+ */
+type ToastPromiseMessages<Content, Value> = {
+  /** While it's pending. */
+  loading: Content | ToastOptions<Content>
+  /** Once it resolves. Without it, the toast closes. */
+  success?: ToastPromiseMessage<Content, Value>
+  /** Once it rejects. Without it, the toast closes. */
+  error?: ToastPromiseMessage<Content, unknown>
+}
 
 let ids = 0
 let orders = 0
@@ -341,20 +358,13 @@ function createToaster<Content = string>({
      */
     promise<Value>(
       promise: Promise<Value> | (() => Promise<Value>),
-      messages: {
-        /** While it's pending. */
-        loading: Content | ToastOptions<Content>
-        /** Once it resolves. Without it, the toast closes. */
-        success?: PromiseMessage<Content, Value>
-        /** Once it rejects. Without it, the toast closes. */
-        error?: PromiseMessage<Content, unknown>
-      },
+      messages: ToastPromiseMessages<Content, Value>,
       options?: ToastOptions<Content>
     ) {
       const id = add({ ...resolve(messages.loading, options), type: "loading" })
       const settle = (
         type: ToastType,
-        message: PromiseMessage<Content, any> | undefined,
+        message: ToastPromiseMessage<Content, any> | undefined,
         value: unknown
       ) => {
         if (message === undefined) {
@@ -450,5 +460,7 @@ export {
   type Toaster,
   toasterInternals,
   type ToastOptions,
+  type ToastPromiseMessage,
+  type ToastPromiseMessages,
   type ToastType,
 }
