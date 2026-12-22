@@ -550,7 +550,7 @@ const menuSlots = (slot: SlotFactory<MenuState, MenuApi>) => ({
         api.menubar()?.internal.enterMenu()
       },
       pointerleave(event, { api, store, el }) {
-        if (event.pointerType === "touch") {
+        if (event.pointerType === "touch" || api.internal.stationary(event)) {
           return
         }
         const target = event.relatedTarget as Node | null

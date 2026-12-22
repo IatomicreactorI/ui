@@ -409,6 +409,7 @@ type MenuNode = {
     hoverItem: (el: HTMLElement, event: PointerEvent) => void
     cancelHoverOpen: () => void
     trackPointer: (event: PointerEvent) => void
+    stationary: (event: PointerEvent) => boolean
     layer: () => Layer | undefined
     barArrow: (by: 1 | -1, event: KeyboardEvent) => boolean
     subscribe: (listener: () => void) => () => void
@@ -984,6 +985,10 @@ function menuApiBody(
         pointerX = event.clientX
         pointerY = event.clientY
       },
+      // Chromium fires pointerleave without movement when the content flips
+      // or resizes away from the pointer.
+      stationary: (event: PointerEvent) =>
+        pointerX === event.clientX && pointerY === event.clientY,
       popup,
       arrowElement: () => element("arrow"),
       presentation,
