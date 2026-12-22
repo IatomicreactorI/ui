@@ -161,7 +161,7 @@ const unstyled = (code: string) =>
 // A component's tag, self-closing, with attributes that may span lines.
 const tag = (name: string) =>
   new RegExp(
-    `<${name}\\b((?:\\s+\\w+(?:="[^"]*"|='[^']*'|=\\{\\{(?:"[^"]*"|'[^']*'|[^}"'])*\\}\\}|=\\{[^}]*\\}))*)\\s*\\/>`,
+    `<${name}\\b((?:\\s+\\w+(?:="[^"]*"|='[^']*'|=\\{\\{(?:"[^"]*"|'[^']*'|[^}"'])*\\}\\}|=\\{[^}]*\\})?)*)\\s*\\/>`,
     "g"
   )
 
