@@ -2,6 +2,7 @@
 import { dev, warn } from "#dev"
 import {
   activeLayers,
+  escapeOwnedAt,
   escapesLayerAbove,
   findLayer,
   inPersistentLayer,
@@ -209,7 +210,9 @@ function createShortcuts() {
     if (
       !best ||
       (event.repeat && !best.entry.options.repeat) ||
-      (event.key === "Escape" && escapesLayerAbove(best.order, best.entry.doc))
+      (event.key === "Escape" &&
+        (escapesLayerAbove(best.order, best.entry.doc) ||
+          escapeOwnedAt(event.composedPath()[0] as Node)))
     ) {
       return undefined
     }

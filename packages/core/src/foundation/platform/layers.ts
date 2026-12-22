@@ -74,6 +74,7 @@ const realm = ((globalThis as Record<symbol, unknown>)[
   passedOver?: WeakMap<Element, Element[]>
   escapeAt?: number
   closed?: HTMLElement
+  escapeOwners?: WeakMap<Node, () => boolean>
 }
 
 function persistent() {
@@ -596,6 +597,33 @@ function escapesLayerAbove(order: number, doc = document) {
   return !!target?.onEscape && (target.order ?? 0) > order
 }
 
+// An element that handles Escape in its own keydown, like a toast. With the
+// framework's root on the document, a document listener added earlier hears
+// the key before that handler can mark it handled.
+function bindEscapeOwner(el: Element, takes: () => boolean) {
+  const owners = (realm.escapeOwners ??= new WeakMap())
+  owners.set(el, takes)
+  return () => {
+    if (owners.get(el) === takes) {
+      owners.delete(el)
+    }
+  }
+}
+
+function escapeOwnedAt(target: Node) {
+  const owners = realm.escapeOwners
+  for (
+    let node: Node | null = target;
+    owners && node;
+    node = node.parentNode ?? (node as ShadowRoot).host ?? null
+  ) {
+    if (owners.get(node)?.()) {
+      return true
+    }
+  }
+  return false
+}
+
 // Escape on a layer's own content, before it bubbles to ancestors that may
 // act on it too. The document still hears what never reached a layer.
 function escapeLayer(layer: Layer, event: KeyboardEvent) {
@@ -625,8 +653,10 @@ function pushLayer(layer: Layer) {
 
 export {
   activeLayers,
+  bindEscapeOwner,
   bindPersistentLayer,
   escapeLayer,
+  escapeOwnedAt,
   escapesLayerAbove,
   findLayer,
   inPersistentLayer,
