@@ -175,3 +175,44 @@ describe("revealInWindow", () => {
     expect(scrolled).toHaveBeenCalledOnce()
   })
 })
+
+test("a command the pointer highlights stays where it is, and the arrow keys still scroll", async () => {
+  const labels = Array.from({ length: 20 }, (_, index) => `Page ${index}`)
+  const view = mount(
+    command,
+    {},
+    `<root><input aria-label="Search" /><list>${labels
+      .map((label) => `<item value="${label}">${label}</item>`)
+      .join("")}</list></root>`
+  )
+  await view.settle()
+  const list = view.part("list")!
+  const items = labels.map((label) => view.part("item", label)!)
+  Object.defineProperties(list, {
+    scrollTop: { value: 0, writable: true },
+    clientHeight: { value: 100 },
+    scrollHeight: { value: 400 },
+  })
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100)
+  items.forEach((item, index) => {
+    Object.defineProperty(item, "offsetHeight", { value: 20 })
+    item.getBoundingClientRect = () =>
+      new DOMRect(0, index * 20 - list.scrollTop + 10, 100, 20)
+  })
+  vi.stubGlobal("getComputedStyle", () => ({ overflowY: "auto" }))
+  items[4]!.dispatchEvent(
+    new PointerEvent("pointermove", {
+      pointerType: "mouse",
+      clientX: 50,
+      clientY: 95,
+      bubbles: true,
+    })
+  )
+  expect(view.state.value).toBe("Page 4")
+  expect(list.scrollTop).toBe(0)
+  view.part("input")!.focus()
+  await view.keys("ArrowDown")
+  expect(view.state.value).toBe("Page 5")
+  expect(list.scrollTop).toBeGreaterThan(0)
+  view.unmount()
+})

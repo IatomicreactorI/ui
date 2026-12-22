@@ -134,11 +134,17 @@ function commandApiBody(
       return false
     }
     if (why) {
-      return change("value", key, {
+      pointerAsk =
+        why.event?.type === "pointermove" ? { key, event: why.event } : null
+      const changed = change("value", key, {
         reason: why.reason,
         event: why.event,
         index: indexOf(key),
       })
+      if (!changed) {
+        pointerAsk = null
+      }
+      return changed
     }
     // A highlight the component picks with nothing before it is a default, not a change.
     if (options().value === undefined) {
@@ -146,6 +152,10 @@ function commandApiBody(
     }
     return false
   }
+
+  // A pointer's highlight, until the value it asked for comes back, so the
+  // list doesn't scroll the item under the pointer.
+  let pointerAsk: { key: string | null; event: Event } | null = null
 
   // The cause of a composed page change, until its commands mount.
   let awaiting: HighlightCause<CommandValueChangeReason> | null = null
@@ -356,7 +366,10 @@ function commandApiBody(
     const state = store.get()
     if (state.value !== state.highlighted || state.value !== previousValue) {
       previousValue = state.value
-      core.listbox.highlight(state.value)
+      const event =
+        pointerAsk?.key === state.value ? pointerAsk.event : undefined
+      pointerAsk = null
+      core.listbox.highlight(state.value, { event })
     }
     if (state.pages !== previousPages) {
       previousPages = state.pages
