@@ -425,6 +425,7 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
           }),
         ]
       : []),
+    on(el, "pointerdown", notePress, { capture: true }),
     on(el, "focusin", revealWhenStill),
   ]
 
@@ -500,8 +501,21 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
     target.focus({ preventScroll: true })
   }
 
+  // A mouse or pen press focuses what it lands on, and scrolling that into
+  // view would slide it out from under the release.
+  let pressed = false
+  function notePress(event: PointerEvent) {
+    if (event.pointerType === "mouse" || event.pointerType === "pen") {
+      pressed = true
+      setTimeout(() => (pressed = false))
+    }
+  }
+
   let revealAtRest = false
   function revealWhenStill() {
+    if (pressed) {
+      return
+    }
     if (driver.isMoving()) {
       revealAtRest = true
     } else {
