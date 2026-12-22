@@ -1348,9 +1348,13 @@ function createAgent(
       // what is in reach when anything is, like Delete in a confirm dialog.
       const reached = matched.filter(({ parts }) => !isInert(parts))
       const fits = reached.length ? reached : matched
-      // A tooltip, open or closed, doesn't make its trigger's label ambiguous.
+      // A tooltip, open or closed, doesn't make its trigger's label ambiguous,
+      // unless it's the only one there that takes the action, like setOpen.
       const kept = fits.filter((found) => !tooltipOnTrigger(found, fits))
-      const near = kept.length ? kept : fits
+      const takes = (list: typeof fits) =>
+        !action ||
+        list.some(({ entry, instance }) => can(entry, instance, action))
+      const near = kept.length && (takes(kept) || !takes(fits)) ? kept : fits
       if (near.length === 1) {
         return near[0]
       }

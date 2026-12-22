@@ -3353,6 +3353,24 @@ describe("agent act", () => {
     expect(clicked).toHaveBeenCalledTimes(1)
   })
 
+  test("setOpen by label on a Button with a tooltip opens the tooltip", async () => {
+    const agent = createAgent()
+    const el = document.body.appendChild(document.createElement("button"))
+    el.setAttribute("aria-label", "Sync status")
+    const own = button({ id: "sync" })
+    const hint = tooltip({ id: "sync-hint" })
+    cleanups.push(
+      bind(own.part("root"), el),
+      bind(hint.part("trigger"), el),
+      () => [own, hint].forEach((instance) => instance.destroy())
+    )
+    const outcome = await agent.act({
+      steps: [{ ref: "Sync status", action: "setOpen", args: [true] }],
+    })
+    expect(outcome.ok, outcome.error?.message).toBe(true)
+    expect(hint.get().open).toBe(true)
+  })
+
   test("the snapshot leaves out a closed tooltip whose trigger is a listed Button", () => {
     const agent = createAgent()
     const el = document.body.appendChild(document.createElement("button"))
