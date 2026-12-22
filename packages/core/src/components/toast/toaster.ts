@@ -254,6 +254,11 @@ function createToaster<Content = string>({
       return existing.id
     }
     const toast = complete(options)
+    // A server has no region to show or time out a toast, so the queue would
+    // keep it for every later request.
+    if (typeof document === "undefined") {
+      return toast.id
+    }
     toasts = [toast, ...toasts]
     // The host renders this toaster's region from its first toast on, unless the app placed one.
     if (!mounted && !placedRegions) {

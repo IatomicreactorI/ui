@@ -76,7 +76,7 @@ class Example {
 export { Example }
 ```
 
-`toast()` works from anywhere, not only from components, and returns the toast's id. Place the region once, near your app's root. Left empty, it renders each toast's title, description, action and cancel button with unstyled parts.
+`toast()` works from anywhere, not only from components, and returns the toast's id. On the server it does nothing, so call it from code that runs in the browser. Place the region once, near your app's root. Left empty, it renders each toast's title, description, action and cancel button with unstyled parts.
 
 The examples below each call `createToaster()` for a queue of their own and pass it to their region as `toaster`, so their toasts don't mix.
 
