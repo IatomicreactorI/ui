@@ -61,4 +61,30 @@ function endComposition<Options>(
   watchers.change?.(context.id, key, value, details, value)
 }
 
-export { composingInput, endComposition, type ComposingState }
+// Once a typed change is over, the field shows the text the store kept, so a
+// controlled query its owner kept comes back, as in React. A task, since
+// microtasks run between a real event's listeners.
+function showKeptText(input: HTMLInputElement, text: () => string) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const settle = (event: Event) => {
+    if (isComposing(event as InputEvent)) {
+      return
+    }
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      const kept = text()
+      if (input.value !== kept) {
+        input.value = kept
+      }
+    })
+  }
+  input.addEventListener("input", settle)
+  input.addEventListener("compositionend", settle)
+  return () => {
+    clearTimeout(timer)
+    input.removeEventListener("input", settle)
+    input.removeEventListener("compositionend", settle)
+  }
+}
+
+export { composingInput, endComposition, showKeptText, type ComposingState }

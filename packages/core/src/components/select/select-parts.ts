@@ -42,6 +42,7 @@ import {
 import {
   composingInput,
   endComposition,
+  showKeptText,
 } from "../../foundation/lists/composition"
 import { activateOption } from "../../foundation/lists/listbox-control"
 import { selectAllFeature } from "../../foundation/lists/listbox-select-all"
@@ -591,8 +592,10 @@ const selectSearch = /* @__PURE__ */ (() => ({
           )
         }
         const unsubscribe = store.subscribe(write)
+        const offKept = showKeptText(input, () => store.get().query)
         return () => {
           unsubscribe()
+          offKept()
           input.removeEventListener("input", onInput, { capture: true })
           queueMicrotask(
             () =>

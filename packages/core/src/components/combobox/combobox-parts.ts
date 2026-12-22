@@ -52,6 +52,7 @@ import {
 import { afterBind } from "../../foundation/kernel/after-bind"
 import { flagWhileBound, later } from "../../foundation/kernel/bound-keys"
 import { takeTypedText } from "../../foundation/forms/form"
+import { showKeptText } from "../../foundation/lists/composition"
 import { closeToFields } from "../../foundation/forms/field-root"
 import { bindFieldName } from "../../foundation/lists/field-name"
 import {
@@ -317,6 +318,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
         )
       }
       const off = store.subscribe(write)
+      const offKept = showKeptText(input, () => store.get().query)
       // Inside the content, like in a popup a button opens, the input can't open the list
       // itself. Vue binds the input before the content is in the page, so this looks later.
       let bound = true
@@ -371,6 +373,7 @@ const comboboxSlots = (slot: SlotFactory<ComboboxState, ComboboxApi>) => ({
       )
       return () => {
         off()
+        offKept()
         offInline()
         offSheet()
         offLabel()

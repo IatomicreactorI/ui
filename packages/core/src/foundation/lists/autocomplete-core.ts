@@ -8,6 +8,7 @@ import { afterBind } from "../kernel/after-bind"
 import { type AsyncOptionsStatus } from "./async-options"
 import { pressKeepsFocus } from "../focus/press-keeps-focus"
 import { takeTypedText } from "../forms/form"
+import { showKeptText } from "./composition"
 import { isApple } from "../platform/platform"
 import { fuzzyFilter } from "../text/fuzzy"
 import {
@@ -434,8 +435,10 @@ function fieldPart<State extends AutocompleteCoreState, Api extends CoreApi>() {
       )
       write()
       const off = store.subscribe(write)
+      const offKept = showKeptText(input, () => text(api, store.get()))
       return () => {
         off()
+        offKept()
         offFieldName()
       }
     },

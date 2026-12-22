@@ -18,6 +18,7 @@ export {
   composingInput,
   type ComposingState,
   endComposition,
+  showKeptText,
 } from "./composition"
 export {
   createItemIcons,
