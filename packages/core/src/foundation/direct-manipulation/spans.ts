@@ -752,17 +752,23 @@ function createSpans<State extends object, S extends Span = Span>(
       if (!span) {
         return false
       }
-      const keep =
+      const asked = { ...span, ...patch }
+      const size = Math.min(
+        Math.max(asked.end - asked.start, minSize()),
+        options.maxSize?.() ?? max() - min()
+      )
+      const next =
         patch.start === undefined
-          ? "start"
+          ? fit(asked, "start")
           : patch.end === undefined
-            ? "end"
-            : "size"
-      const next = fit({ ...span, ...patch }, keep)
+            ? fit(asked, "end")
+            : fit({ ...asked, end: asked.start + size }, "size")
+      const action =
+        next.end - next.start === span.end - span.start ? "move" : "resize"
       const result = replaced(latest(), next)
       return (
         allowed(result, next) &&
-        commit(result, { reason: "imperative", id, action: "move" })
+        commit(result, { reason: "imperative", id, action })
       )
     },
     /** Deletes a span. Returns whether it went through. */
