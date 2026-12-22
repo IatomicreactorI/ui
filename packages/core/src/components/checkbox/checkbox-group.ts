@@ -169,6 +169,7 @@ function checkboxGroupApiBody(
 
   const disabled = () => isDisabled(store.get())
   const all = () => store.get().allValues ?? store.get().children
+  const latest = () => change.latest("value")
 
   // So a value given out of order reads the way the form submits it.
   deriveState(context, ["value"], ({ value, allValues, children }) => {
@@ -190,7 +191,7 @@ function checkboxGroupApiBody(
     value: string[],
     details: { reason: CheckboxGroupValueChangeReason; event?: Event }
   ) {
-    if (same(value, store.get().value)) {
+    if (same(value, latest())) {
       return true
     }
     // Keep the document order, so forms submit values the same way every time.
@@ -236,7 +237,7 @@ function checkboxGroupApiBody(
       if (disabled()) {
         return false
       }
-      const current = store.get().value
+      const current = latest()
       return setValue(
         checked
           ? [...current.filter((item) => item !== value), value]
@@ -246,7 +247,7 @@ function checkboxGroupApiBody(
     },
     // Whether every enabled checkbox is checked, so a parent's press can only uncheck.
     allEnabledChecked() {
-      const current = store.get().value
+      const current = latest()
       return all().every(
         (value) => children.get(value)?.disabled() || current.includes(value)
       )
@@ -268,7 +269,7 @@ function checkboxGroupApiBody(
         return false
       }
       const locked = (value: string) => children.get(value)?.disabled() ?? false
-      const kept = store.get().value.filter((value) => locked(value))
+      const kept = latest().filter((value) => locked(value))
       const next = checked
         ? [...kept, ...all().filter((value) => !locked(value))]
         : kept
@@ -308,6 +309,7 @@ function checkboxGroupApiBody(
     internal: {
       // A parent checkbox's state for a value the renderer has before the group takes it.
       parentCheckedIn: (value: readonly string[]) => groupChecked(value, all()),
+      latest,
       items: () =>
         all().map((value) => {
           const child = children.get(value)

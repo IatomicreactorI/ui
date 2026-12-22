@@ -335,6 +335,7 @@ function treeApiBody(
         store.get().mode === "multiple" ? keys : (keys[0] ?? null),
         details
       ),
+    latest: () => toKeys(change.latest("value")),
     order: visibleKeys,
     multiple: () => store.get().mode === "multiple",
     selectable: (key) =>
@@ -477,7 +478,7 @@ function treeApiBody(
         ? known.tree.ancestors(current)
         : []
       : ancestors(current)
-    const { expanded } = store.get()
+    const expanded = change.latest("expanded")
     const hidden = path.filter((ancestor) => !expanded.includes(ancestor))
     if (hidden.length) {
       setExpanded([...expanded, ...hidden], { reason: "imperative" })
@@ -645,7 +646,7 @@ function treeApiBody(
         return say("load-failed", key)
       }
       loaded.add(key)
-      setExpanded([...store.get().expanded, key], why)
+      setExpanded([...change.latest("expanded"), key], why)
     }
     let result: unknown
     try {
@@ -657,7 +658,7 @@ function treeApiBody(
     }
     if (!isPromise(result)) {
       loaded.add(key)
-      return setExpanded([...store.get().expanded, key], why)
+      return setExpanded([...change.latest("expanded"), key], why)
     }
     loads.set(key, controller)
     setLoading(key, true, false)
@@ -678,7 +679,7 @@ function treeApiBody(
     opening: boolean,
     why: Why<TreeExpandedChangeReason>
   ) {
-    const { expanded } = store.get()
+    const expanded = change.latest("expanded")
     if (!opening) {
       deep.delete(key)
       loads.get(key)?.abort()
@@ -723,7 +724,11 @@ function treeApiBody(
       .descendants(key)
       .filter((child) => isBranch(child) && !needsLoad(child))
     const changed = setExpanded(
-      [...store.get().expanded, ...(needsLoad(key) ? [] : [key]), ...below],
+      [
+        ...change.latest("expanded"),
+        ...(needsLoad(key) ? [] : [key]),
+        ...below,
+      ],
       why
     )
     if (needsLoad(key)) {
@@ -738,7 +743,7 @@ function treeApiBody(
       deep.delete(branch)
     }
     return setExpanded(
-      store.get().expanded.filter((other) => !below.has(other)),
+      change.latest("expanded").filter((other) => !below.has(other)),
       why
     )
   }
@@ -748,13 +753,13 @@ function treeApiBody(
   function queueDeep(key: string) {
     if (!deepQueued.length) {
       queueMicrotask(() => {
+        const expanded = change.latest("expanded")
         const keys = deepQueued.filter(
-          (branch) =>
-            !store.get().expanded.includes(branch) && !needsLoad(branch)
+          (branch) => !expanded.includes(branch) && !needsLoad(branch)
         )
         deepQueued = []
         if (keys.length) {
-          setExpanded([...store.get().expanded, ...keys], deepWhy)
+          setExpanded([...expanded, ...keys], deepWhy)
         }
       })
     }
@@ -801,7 +806,7 @@ function treeApiBody(
     if (!state.checkable || isDisabled(state, key)) {
       return false
     }
-    const next = toggleTreeChecked(shape(), state.checked, key, {
+    const next = toggleTreeChecked(shape(), change.latest("checked"), key, {
       strategy: state.checkStrategy,
       checkable: (other) => !isDisabled(state, other),
     })
@@ -858,7 +863,7 @@ function treeApiBody(
       selection.choose(key, why)
     }
     if (isBranch(key) && state.expandOnPress) {
-      setOpen(key, !state.expanded.includes(key), why)
+      setOpen(key, !change.latest("expanded").includes(key), why)
     }
     act(key, event)
   }
@@ -902,7 +907,7 @@ function treeApiBody(
     const forward = rtl ? "ArrowLeft" : "ArrowRight"
     const backward = rtl ? "ArrowRight" : "ArrowLeft"
     const branch = isBranch(key)
-    const expanded = branch && state.expanded.includes(key)
+    const expanded = branch && change.latest("expanded").includes(key)
     const disabled = isDisabled(state, key)
     const nav = { reason: "list-navigation" as const, event }
     if (event.key === forward && !mod) {
@@ -970,7 +975,7 @@ function treeApiBody(
             !isDisabled(state, sibling) &&
             !needsLoad(sibling)
         )
-      setExpanded([...state.expanded, ...siblings], nav)
+      setExpanded([...change.latest("expanded"), ...siblings], nav)
     } else if (
       mod &&
       !event.shiftKey &&
@@ -1049,14 +1054,19 @@ function treeApiBody(
     toggle: (
       value: string,
       why?: TreeChangeOptions<TreeExpandedChangeReason>
-    ) => setOpen(value, !store.get().expanded.includes(value), imperative(why)),
+    ) =>
+      setOpen(
+        value,
+        !change.latest("expanded").includes(value),
+        imperative(why)
+      ),
     expandAll(why?: TreeChangeOptions<TreeExpandedChangeReason>) {
       deepAll = true
       deepWhy = imperative(why)
       const branches = shape()
         .keys()
         .filter((key) => isBranch(key) && !needsLoad(key))
-      return setExpanded([...store.get().expanded, ...branches], deepWhy)
+      return setExpanded([...change.latest("expanded"), ...branches], deepWhy)
     },
     collapseAll(why?: TreeChangeOptions<TreeExpandedChangeReason>) {
       deepAll = false
@@ -1085,17 +1095,18 @@ function treeApiBody(
           itemElement(value)?.scrollIntoView?.({ block: "nearest" })
         )
       }
-      const before = store.get().expanded
+      const expanded = change.latest("expanded")
       const hidden = ancestors(value).filter(
-        (ancestor) => !before.includes(ancestor)
+        (ancestor) => !expanded.includes(ancestor)
       )
       if (
         hidden.length &&
-        !setExpanded([...before, ...hidden], { reason: "imperative" })
+        !setExpanded([...expanded, ...hidden], { reason: "imperative" })
       ) {
         return
       }
-      if (shows(value, store.get().expanded)) {
+      const before = store.get().expanded
+      if (shows(value, before)) {
         return land()
       }
       // A controlled tree expands once its `expanded` comes back, and its groups show a moment later.
@@ -1168,7 +1179,7 @@ function treeApiBody(
           roving.remember(key)
         }
         const why = { reason: "trigger-press" as const, event }
-        const expanded = state.expanded.includes(key)
+        const expanded = change.latest("expanded").includes(key)
         if ((event as MouseEvent | undefined)?.altKey) {
           expanded ? collapseDeep(key, why) : expandDeep(key, why)
         } else {

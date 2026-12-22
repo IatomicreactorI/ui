@@ -274,7 +274,9 @@ function ratingApiBody(
       ...radio.internal,
       check: (key: string, details?: RatingChangeOptions) =>
         radio.setValue(
-          key === store.get().value && options().deselectable ? null : key,
+          key === radio.internal.latest() && options().deselectable
+            ? null
+            : key,
           details
         ),
       highlight(key: string | null) {

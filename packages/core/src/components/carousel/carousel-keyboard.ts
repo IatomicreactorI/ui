@@ -21,7 +21,8 @@ function carouselKeys(
     event?: Event,
     by?: 1 | -1
   ) => boolean,
-  readDirection: () => boolean
+  readDirection: () => boolean,
+  latestPage: () => number
 ) {
   const { store } = context
   // Arrow keys, Home and End on the viewport page, unless something inside keeps them.
@@ -39,7 +40,7 @@ function carouselKeys(
     if (target.closest(keepsArrows)) {
       return
     }
-    const { page, orientation, loop, pageCount: count } = store.get()
+    const { orientation, loop, pageCount: count } = store.get()
     const step = stepFor(event.key, orientation, readDirection())
     if (step === undefined || count === null) {
       return
@@ -50,7 +51,7 @@ function carouselKeys(
         ? 1
         : step === "last"
           ? count
-          : stepPage(page, step === 1 ? 1 : -1, count, loop)
+          : stepPage(latestPage(), step === 1 ? 1 : -1, count, loop)
     const slide = elements(context, "item").find(({ el }) =>
       el.contains(target)
     )

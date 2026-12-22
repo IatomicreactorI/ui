@@ -288,6 +288,7 @@ function radioGroupApiBody(
         ?.form ??
       null,
     internal: {
+      latest: () => change.latest("value"),
       // Checks the radio a press landed on. Rating unchecks a checked one.
       check: (key: string, details?: Details) => api.setValue(key, details),
       reset() {

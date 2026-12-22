@@ -59,12 +59,13 @@ describe("color picker", () => {
     expect(onValueChange.mock.lastCall![0]).toBe("#bf6000")
   })
 
-  test("a controlled value the parent keeps holds the thumbs and the color, as a slider does", () => {
+  test("a controlled value the parent keeps holds the thumbs and the color, as a slider does", async () => {
     const onValueChange = vi.fn()
     const picker = make({ value: "#ff0000", onValueChange })
     const hue = () =>
       attrs(picker.part("slider-thumb", { channel: "hue" }))["aria-valuenow"]
     picker.api.internal.sliderKeydown(key("PageUp"), "hue")
+    await Promise.resolve()
     picker.api.internal.sliderKeydown(key("PageUp"), "hue")
     expect(onValueChange.mock.calls.map(([value]) => value)).toEqual([
       "#ff9900",
@@ -76,6 +77,25 @@ describe("color picker", () => {
     )
     picker.setOptions({ id: "c", value: "#ff9900", onValueChange })
     expect(hue()).toBe("36")
+  })
+
+  test("a canceled change leaves the next one on the color the last change asked for", () => {
+    const onValueChange = vi.fn(
+      (_value: string, details: { cancel: () => void }) => {
+        if (onValueChange.mock.calls.length === 2) {
+          details.cancel()
+        }
+      }
+    )
+    const picker = make({ value: "#ff0000", onValueChange })
+    picker.api.internal.sliderKeydown(key("PageUp"), "hue")
+    picker.api.internal.sliderKeydown(key("PageUp"), "hue")
+    picker.api.internal.sliderKeydown(key("PageUp"), "hue")
+    expect(onValueChange.mock.calls.map(([value]) => value)).toEqual([
+      "#ff9900",
+      "#ccff00",
+      "#ccff00",
+    ])
   })
 
   test("a controlled value previewed before it arrives keeps the hue the parts moved to", () => {

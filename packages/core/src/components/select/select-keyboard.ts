@@ -33,6 +33,7 @@ function createSelectKeyboard({
   prepare,
   searchElement,
   popupKeyDown,
+  latestOpen = () => store.get().open,
 }: {
   store: Store<SelectState>
   listbox: Listbox
@@ -52,6 +53,7 @@ function createSelectKeyboard({
   searchElement: () => HTMLElement | undefined
   // The popup's own Tab handling.
   popupKeyDown: (event: KeyboardEvent) => void
+  latestOpen?: () => boolean
 }) {
   // A press opened the list, so the click that follows it is ignored.
   let pressClick = false
@@ -206,7 +208,7 @@ function createSelectKeyboard({
   // list covers the trigger.
   function pointerPress(trigger: HTMLElement, event: PointerEvent) {
     pressClick = true
-    const opening = !store.get().open
+    const opening = !latestOpen()
     if (opening) {
       show({ event, by: "pointer" })
     } else {

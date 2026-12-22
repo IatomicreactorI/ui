@@ -200,7 +200,7 @@ function sliderApiBody(
 
   const range = () => rangeOf(store.get())
 
-  const values = () => valuesOf(store.get().value)
+  const values = () => valuesOf(change.latest("value"))
 
   // With edge alignment a thumb's center travels a thumb's size less than the
   // track, so presses map onto that span and land under the pointer.
@@ -262,7 +262,7 @@ function sliderApiBody(
     thumb: number | null = null,
     notify = true
   ) {
-    const value = store.get().value
+    const value = change.latest("value")
     if (sameValue(start, value)) {
       return
     }
@@ -518,10 +518,11 @@ function sliderApiBody(
       // a native range never clamps a value to stale bounds. Only what
       // changed, since every write is a mutation the page restyles for.
       syncInput(input: HTMLInputElement, index: number) {
-        const { lower, upper } = thumbBounds(values(), index, range())
+        const rendered = valuesOf(store.get().value)
+        const { lower, upper } = thumbBounds(rendered, index, range())
         const min = String(lower)
         const max = String(upper)
-        const value = String(values()[index] ?? store.get().min)
+        const value = String(rendered[index] ?? store.get().min)
         if (input.min !== min) {
           input.min = min
         }

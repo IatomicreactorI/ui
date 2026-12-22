@@ -175,7 +175,7 @@ function imageCropperApiBody(
   context.onDestroy(() => clearTimeout(wheelTimer))
 
   function setCrop(next: Crop, details: Details) {
-    const now = store.get().crop
+    const now = change.latest("crop")
     if (now && sameCrop(now, next)) {
       return false
     }
@@ -208,8 +208,9 @@ function imageCropperApiBody(
     if (isLocked(state)) {
       return false
     }
-    startFrom(state.crop)
-    const done = setCrop(next(state.crop!, state.natural!), details)
+    const crop = change.latest("crop")
+    startFrom(crop)
+    const done = setCrop(next(crop!, state.natural!), details)
     commit(details)
     return done
   }
@@ -544,14 +545,15 @@ function imageCropperApiBody(
           Math.min(50, event.deltaY * wheelUnit(event, el))
         )
         const at = imagePoint(event.clientX, event.clientY)
+        const crop = change.latest("crop")!
         if (start === undefined) {
-          startFrom(state.crop)
+          startFrom(crop)
         }
         setCrop(
           zoomCrop(
-            state.crop!,
+            crop,
             state.natural!,
-            zoomOf(state.crop!, state.natural!) * Math.exp(-delta * 0.01),
+            zoomOf(crop, state.natural!) * Math.exp(-delta * 0.01),
             limitsOf(state),
             at
           ),
@@ -629,7 +631,7 @@ function imageCropperApiBody(
         }
       },
       zoomInput(event: Event, el: HTMLInputElement) {
-        const state = store.get()
+        const state = { ...store.get(), crop: change.latest("crop") }
         // React runs onChange again on a range's `change` when the input
         // reads back the zoom we wrote at its own precision, 15 digits.
         if (

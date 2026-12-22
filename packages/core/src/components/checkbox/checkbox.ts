@@ -155,11 +155,16 @@ function checkboxApiBody(
   const change = createChange(context)
   const group = () => options().group?.()
   const isParent = () => !!options().parent
+  const checkedIn = (owner: CheckboxGroupApi) =>
+    isParent()
+      ? owner.internal.parentCheckedIn(owner.internal.latest())
+      : owner.internal.latest().includes(store.get().value)
   const control = toggleControl<CheckedState, CheckboxGroupApi>(
     context,
     change,
     {
       owner: group,
+      latest: checkedIn,
       write(owner, checked, details) {
         // The group decides. Its value then decides this checkbox.
         const { reason, event } = details
@@ -182,11 +187,7 @@ function checkboxApiBody(
         if (!accepted) {
           return false
         }
-        change(
-          "checked",
-          isParent() ? owner.parentChecked() : owner.checked(store.get().value),
-          details
-        )
+        change("checked", checkedIn(owner), details)
         return true
       },
     }

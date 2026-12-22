@@ -623,8 +623,11 @@ const carouselPrimitive = /* @__PURE__ */ definePrimitive({
       live: live((state) => ({
         "data-paused": state.playing && state.paused ? "" : undefined,
       })),
-      press: ({ api, store }, event) => {
-        api.setPlaying(!store.get().playing, { reason: "toggle-press", event })
+      press: ({ api }, event) => {
+        api.setPlaying(!api.internal.latest("playing"), {
+          reason: "toggle-press",
+          event,
+        })
       },
       bind: dev ? checkPartName("CarouselPlayToggle") : undefined,
     }),

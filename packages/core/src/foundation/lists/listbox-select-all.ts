@@ -36,6 +36,7 @@ type SelectAllApi = {
   internal: {
     listbox: Listbox
     selection: ValueSelection
+    latestValue: () => unknown
     // How many values may be selected, with `maxSelected`.
     limit?: () => number | undefined
     choose: (key: string, event?: Event) => void
@@ -43,21 +44,22 @@ type SelectAllApi = {
   }
 }
 
-// The items a select-all option covers, and how many are selected.
+// The items a select-all option covers, and how many of them `held` holds.
 function coverage(
-  { listbox, selection, limit }: SelectAllApi["internal"],
-  key: string
+  { listbox, limit }: SelectAllApi["internal"],
+  key: string,
+  held: ReturnType<ValueSelection["of"]>
 ) {
   const keys = listbox.selectable(groupOf(key))
   let selected = 0
   for (const item of keys) {
-    if (selection.isSelected(item)) {
+    if (held.has(item)) {
       selected++
     }
   }
   const max = limit?.()
   const fits =
-    max === undefined || selection.keys().length + keys.length - selected <= max
+    max === undefined || held.keys.length + keys.length - selected <= max
   return { keys, selected, fits }
 }
 
@@ -65,9 +67,13 @@ function coverage(
 function selectAllState(
   api: SelectAllApi,
   key: string,
-  highlighted: string | null
+  { value, highlighted }: SelectAllOwnerState
 ) {
-  const { keys, selected, fits } = coverage(api.internal, key)
+  const { keys, selected, fits } = coverage(
+    api.internal,
+    key,
+    api.internal.selection.of(value)
+  )
   const checked = keys.length > 0 && selected === keys.length
   return {
     checked,
@@ -80,21 +86,20 @@ function selectAllState(
 // The value after pressing a select-all option: its items added, or removed
 // once they're all selected. Undefined when it can't be used.
 function toggledAll(api: SelectAllApi, key: string) {
-  const { listbox, selection } = api.internal
-  const { keys, selected, fits } = coverage(api.internal, key)
+  const { listbox, selection, latestValue } = api.internal
+  const held = selection.of(latestValue())
+  const { keys, selected, fits } = coverage(api.internal, key, held)
   if (!keys.length) {
     return undefined
   }
   if (selected === keys.length) {
     const removed = new Set(keys)
-    return selection
-      .values()
-      .filter((value) => !removed.has(selection.keysOf([value])[0]))
+    return held.values.filter((_, index) => !removed.has(held.keys[index]))
   }
   if (!fits) {
     return undefined
   }
-  const added = keys.filter((item) => !selection.isSelected(item))
+  const added = keys.filter((item) => !held.has(item))
   // Their labels outlive the list, for chips and the trigger.
   for (const item of added) {
     const entry = listbox.find(item)
@@ -102,10 +107,11 @@ function toggledAll(api: SelectAllApi, key: string) {
       listbox.remember(item, entry.label, entry.value)
     }
   }
-  return [...selection.values(), ...added.map((item) => listbox.valueOf(item))]
+  return [...held.values, ...added.map((item) => listbox.valueOf(item))]
 }
 
 type SelectAllOwnerState = {
+  value: unknown
   multiple: boolean
   highlighted: string | null
   focusInList: boolean
@@ -155,14 +161,14 @@ function selectAllPart<
 >({ focus }: { focus: OptionFocus }) {
   return {
     present: (state) => state.multiple,
-    state: (state, { api, key }) => selectAllState(api, key, state.highlighted),
+    state: (state, { api, key }) => selectAllState(api, key, state),
     role: "option",
     focus,
     attrs: (state, { id, api, key }) => {
       const { checked, indeterminate, disabled } = selectAllState(
         api,
         key,
-        state.highlighted
+        state
       )
       return {
         id: optionId(id, key),

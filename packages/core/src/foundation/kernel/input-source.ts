@@ -34,6 +34,11 @@ function inputSource() {
  * key, a pointer or a screen reader caused it, from its event; `source`
  * replaces how that's worked out, for a primitive whose changes come from
  * somewhere else, like an image loading.
+ *
+ * `change.latest(key)` reads a key as the last change asked for it. A
+ * controlled key keeps its rendered value until the owner renders, so a
+ * command that builds on the current value, like a toggle, reads `latest` to
+ * build on a change made earlier in the same tick.
  * @stable
  */
 function createChange<Options, State extends object>(

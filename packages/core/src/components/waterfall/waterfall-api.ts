@@ -227,7 +227,7 @@ function waterfallApiBody(
     opening: boolean,
     why: Why<WaterfallExpandedChangeReason>
   ) {
-    const { expanded } = store.get()
+    const expanded = change.latest("expanded")
     if (!isBranch(key) || expanded.includes(key) === opening) {
       return false
     }
@@ -285,7 +285,7 @@ function waterfallApiBody(
     if (store.get().active !== key) {
       roving.remember(key)
     }
-    if (store.get().value !== key) {
+    if (change.latest("value") !== key) {
       setValue(key, { reason: "item-press", event })
     }
   }
@@ -338,7 +338,7 @@ function waterfallApiBody(
         toRow(last)
       }
     } else if (event.key === forward && !mod) {
-      const expanded = store.get().expanded.includes(key)
+      const expanded = change.latest("expanded").includes(key)
       if (column === 0 && isBranch(key) && !expanded) {
         setOpen(key, true, { reason: "list-navigation", event })
       } else if (column < cells.length) {
@@ -349,7 +349,7 @@ function waterfallApiBody(
         cells[column - 2].focus()
       } else if (column === 1) {
         row.focus()
-      } else if (store.get().expanded.includes(key)) {
+      } else if (change.latest("expanded").includes(key)) {
         setOpen(key, false, { reason: "list-navigation", event })
       } else {
         const parent = parentOf(key)
@@ -477,7 +477,12 @@ function waterfallApiBody(
     toggle: (
       value: string,
       why?: ChangeOptions<WaterfallExpandedChangeReason>
-    ) => setOpen(value, !store.get().expanded.includes(value), imperative(why)),
+    ) =>
+      setOpen(
+        value,
+        !change.latest("expanded").includes(value),
+        imperative(why)
+      ),
     expandAll: (why?: ChangeOptions<WaterfallExpandedChangeReason>) =>
       setExpanded(known().tree.keys().filter(isBranch), imperative(why)),
     collapseAll: (why?: ChangeOptions<WaterfallExpandedChangeReason>) =>
@@ -486,7 +491,7 @@ function waterfallApiBody(
       if (!known().tree.has(value)) {
         return
       }
-      const { expanded } = store.get()
+      const expanded = change.latest("expanded")
       const hidden = ancestors(value).filter((key) => !expanded.includes(key))
       if (
         hidden.length &&
@@ -548,7 +553,7 @@ function waterfallApiBody(
         // The row's press would select it too. Focus goes to the row, where Left and Right expand.
         event?.preventDefault()
         rowElement(key)?.focus({ preventScroll: true })
-        setOpen(key, !store.get().expanded.includes(key), {
+        setOpen(key, !change.latest("expanded").includes(key), {
           reason: "trigger-press",
           event,
         })

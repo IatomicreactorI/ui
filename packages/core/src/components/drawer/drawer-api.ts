@@ -164,7 +164,7 @@ function drawerApiBody(
         if (reason !== "back") {
           return false
         }
-        const index = findSnapIndex(resolved, store.get().snapPoint)
+        const index = findSnapIndex(resolved, change.latest("snapPoint"))
         if (index <= 0) {
           return false
         }
@@ -281,7 +281,7 @@ function drawerApiBody(
   const events = {
     /** The resting snap point changes, at release or when a move starts. */
     snap(point: SnapPoint, reason: DrawerSnapPointChangeReason, event?: Event) {
-      if (sameValue(point, store.get().snapPoint)) {
+      if (sameValue(point, change.latest("snapPoint"))) {
         return
       }
       lastSnap = point
@@ -427,7 +427,7 @@ function drawerApiBody(
     event?: Event
   ) {
     const index = stepSnapIndex(
-      findSnapIndex(resolved, store.get().snapPoint),
+      findSnapIndex(resolved, change.latest("snapPoint")),
       resolved.length,
       action
     )

@@ -15,12 +15,11 @@ import { type ListEntry, type Listbox } from "../../foundation/lists/listbox"
 import { type PopupOpener } from "../../foundation/popups/popup"
 import { isComposing } from "../../foundation/kernel/events"
 import type { Store } from "../../foundation/kernel/store"
-import { type ValueSelection } from "../../foundation/lists/listbox-value"
 
 function createComboboxKeyboard({
   store,
   listbox,
-  selection,
+  selected,
   show,
   hide,
   choose,
@@ -37,7 +36,7 @@ function createComboboxKeyboard({
 }: {
   store: Store<ComboboxState>
   listbox: Listbox
-  selection: ValueSelection
+  selected: () => readonly unknown[]
   show: (options: { event?: Event; by?: PopupOpener }) => unknown
   hide: (options: { reason: ComboboxOpenChangeReason; event?: Event }) => void
   choose: (key: string, event?: Event) => void
@@ -97,10 +96,10 @@ function createComboboxKeyboard({
           store.get().multiple &&
           input.value === "" &&
           input.selectionStart === 0 &&
-          selection.values().length
+          selected().length
         ) {
           event.preventDefault()
-          remove(selection.values().at(-1), event)
+          remove(selected().at(-1), event)
         }
         return
       case "ArrowLeft":

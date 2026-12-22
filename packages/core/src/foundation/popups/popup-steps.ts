@@ -67,6 +67,9 @@ function createOpenSteps<
     open: boolean,
     details: { reason: Reason; event?: Event; returnValue?: Result }
   ) => boolean
+  // Whether the last change asked for it open, like `change.latest("open")`,
+  // so a command right after a controlled change builds on it. Defaults to the store.
+  latest?: () => boolean
   // Leaving the page settles a pending `open()` with "unmount".
   onDestroy: (cleanup: () => void) => void
   // For popups whose triggers hand their content a payload.
@@ -107,6 +110,7 @@ function createOpenSteps<
   }
 }) {
   const { popup, store, rules = {} } = config
+  const openNow = config.latest ?? (() => store.get().open)
   const imperative = "imperative" as PayloadReason
   const triggerPress = "trigger-press" as PayloadReason
   let pending:
@@ -204,7 +208,7 @@ function createOpenSteps<
       }
       return opened
     }
-    if (store.get().open) {
+    if (openNow()) {
       if (popup.opener() === "hover" && request.by !== "hover") {
         popup.opening(request.by ?? "imperative", event)
       }
@@ -230,7 +234,7 @@ function createOpenSteps<
   }
 
   function hide(request: HideRequest<Reason, Result> = {}) {
-    if (!store.get().open) {
+    if (!openNow()) {
       return false
     }
     const { event, returnValue } = request
@@ -295,7 +299,7 @@ function createOpenSteps<
     api: {
       isOpen: () => store.get().open,
       setOpen: (open: boolean, { reason, event }: ChangeOptions<Reason> = {}) =>
-        open !== (changingTo ?? store.get().open) &&
+        open !== (changingTo ?? openNow()) &&
         (open ? showFor(reason, event) : hide({ reason, event })),
       // An app's event is no trigger's, so the reason stays "imperative" unless it names one.
       open: (
@@ -308,12 +312,13 @@ function createOpenSteps<
       }: ChangeOptions<Reason> & { returnValue?: Result } = {}) =>
         hide({ reason, event, returnValue }),
       toggle: ({ reason, event }: ChangeOptions<Reason> = {}) =>
-        store.get().open ? hide({ reason, event }) : showFor(reason, event),
+        openNow() ? hide({ reason, event }) : showFor(reason, event),
     },
     show,
     attempt,
     hide,
     takeOver,
+    latest: openNow,
     // The next close, for an `open()` that opened the popup its own way.
     result,
     // A controller's or a take-over's anchor. The component falls back to its own.

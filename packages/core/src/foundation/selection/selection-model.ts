@@ -96,6 +96,12 @@ type SelectionOptions<Key extends string, Reason extends string> = {
    * work: `set: (value, details) => change("value", value, details)`.
    */
   set: (value: string[], details: Why<Reason>) => boolean
+  /**
+   * The keys the next change builds on. Pass the change's latest value, so two
+   * changes in one tick build on each other while a controlled value waits for
+   * its owner: `latest: () => change.latest("value")`. Defaults to the state key.
+   */
+  latest?: () => readonly string[]
   /** Every key in list order, for ranges and select all, like the visible items' keys. */
   order: () => readonly string[]
   /** Whether more than one item can be selected. Defaults to `false`. */
@@ -118,6 +124,7 @@ type SelectionOptions<Key extends string, Reason extends string> = {
  * const selection = createSelection(context, {
  *   key: "value",
  *   set: (value, details) => change("value", value, details),
+ *   latest: () => change.latest("value"),
  *   order: () => roving.items().map((item) => item.key),
  *   multiple: () => !!context.options().multiple,
  * })
@@ -141,12 +148,13 @@ function createSelection<
   const { store } = context
   const keys = () =>
     (store.get()[options.key] as readonly string[] | undefined) ?? []
+  const latest = () => options.latest?.() ?? keys()
   const multiple = () => options.multiple?.() ?? false
   const selectable = (key: string) => options.selectable?.(key) ?? true
   // The keys this selection last asked for, so a controlled value coming back is known as its own.
   let requested: string[] | null = null
   const model = createKeySelection<Reason>({
-    keys,
+    keys: latest,
     order: options.order,
     selectable,
     set(next, why) {
@@ -192,7 +200,7 @@ function createSelection<
       if (!selectable(key)) {
         return
       }
-      if (isSameKeys(keys(), [key])) {
+      if (isSameKeys(latest(), [key])) {
         model.toggle(key, why)
       } else {
         model.replace(key, why)

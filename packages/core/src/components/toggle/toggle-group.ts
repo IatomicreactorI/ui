@@ -198,6 +198,7 @@ function toggleGroupApiBody(
   const items = createOrder<Item>()
   const ordered = items.list
   const isPressed = (key: string) => store.get().value.includes(key)
+  const pressedNow = (key: string) => change.latest("value").includes(key)
 
   // Tab lands on the first pressed toggle that's enabled, else the first
   // enabled one, until focus has been in the group. Then it's the one focused
@@ -257,7 +258,7 @@ function toggleGroupApiBody(
     if (api.internal.disabled() || items.get(key)?.disabled()) {
       return false
     }
-    if (pressed === isPressed(key)) {
+    if (pressed === pressedNow(key)) {
       return false
     }
     return pressed || multiple || deselectable
@@ -290,11 +291,11 @@ function toggleGroupApiBody(
     if (!allows(key, pressed)) {
       return false
     }
-    const { value, multiple } = store.get()
+    const { multiple } = store.get()
     const order = ordered().map((item) => item.key)
     return change(
       "value",
-      nextValue(value, key, pressed, { multiple, order }),
+      nextValue(change.latest("value"), key, pressed, { multiple, order }),
       {
         reason: details.reason ?? "imperative",
         event: details.event,
@@ -309,7 +310,7 @@ function toggleGroupApiBody(
       { reason = "imperative", event }: ToggleGroupChangeOptions = {}
     ) {
       const order = ordered().map((item) => item.key)
-      const current = store.get().value
+      const current = change.latest("value")
       const next = store.get().multiple
         ? inOrder([...new Set(value)], order)
         : value.slice(0, 1)
@@ -325,10 +326,10 @@ function toggleGroupApiBody(
     isPressed,
     // A value none of the toggles on the page has is one a person can't press.
     toggle: (value: string, details: ToggleGroupChangeOptions = {}) =>
-      (isPressed(value) || !ordered().length || !!items.get(value)) &&
-      allows(value, !isPressed(value)) &&
-      heard([value], () => !isPressed(value), details) &&
-      press(value, !isPressed(value), details),
+      (pressedNow(value) || !ordered().length || !!items.get(value)) &&
+      allows(value, !pressedNow(value)) &&
+      heard([value], () => !pressedNow(value), details) &&
+      press(value, !pressedNow(value), details),
     focus(value?: string) {
       if (value !== undefined) {
         items.get(value)?.el.focus()
@@ -341,6 +342,7 @@ function toggleGroupApiBody(
     internal: {
       allows,
       press,
+      pressedNow,
       // A disabled toolbar disables the groups in it. Read from state, which
       // follows the toolbar the props pass now, before they're handed over.
       disabled: () => isGroupDisabled(store.get()),

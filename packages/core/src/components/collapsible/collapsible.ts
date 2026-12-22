@@ -213,7 +213,7 @@ const collapsiblePrimitive = /* @__PURE__ */ definePrimitive({
       open: boolean,
       { reason: why = "imperative", event }: Cause = {}
     ) {
-      if (store.get().open === open) {
+      if (change.latest("open") === open) {
         return false
       }
       reason.set(why)
@@ -231,7 +231,7 @@ const collapsiblePrimitive = /* @__PURE__ */ definePrimitive({
       setOpen,
       open: (cause?: Cause) => setOpen(true, cause),
       close: (cause?: Cause) => setOpen(false, cause),
-      toggle: (cause?: Cause) => setOpen(!store.get().open, cause),
+      toggle: (cause?: Cause) => setOpen(!change.latest("open"), cause),
       focus: () => element("trigger")?.focus(),
       internal: {
         triggerElement: () => element("trigger"),

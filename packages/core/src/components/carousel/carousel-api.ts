@@ -198,8 +198,9 @@ function carouselApiBody(
     interval: () => store.get().interval,
     // Rotation always wraps: it's a rotation, whatever `loop` says about the buttons.
     onTick: () => {
-      const { page, pageCount } = store.get()
+      const { pageCount } = store.get()
       if (pageCount) {
+        const page = change.latest("page")
         go(stepPage(page, 1, pageCount, true), "timeout", undefined, 1)
       }
     },
@@ -227,7 +228,8 @@ function carouselApiBody(
     by: 1 | -1,
     { reason = "imperative", event }: CarouselPageOptions = {}
   ) {
-    const { page, loop } = store.get()
+    const page = change.latest("page")
+    const { loop } = store.get()
     const count = pageCount()
     const target = count === null ? page + by : stepPage(page, by, count, loop)
     return target !== page && target >= 1 && go(target, reason, event, by)
@@ -245,13 +247,13 @@ function carouselApiBody(
     const count = pageCount()
     const target =
       count === null ? Math.max(1, page) : Math.min(Math.max(1, page), count)
-    if (userReasons.has(reason) && store.get().playing) {
+    if (userReasons.has(reason) && change.latest("playing")) {
       change("playing", false, {
         reason: reason as CarouselPlayingChangeReason,
         event,
       })
     }
-    if (target === store.get().page) {
+    if (target === change.latest("page")) {
       return false
     }
     heading = by
@@ -747,7 +749,7 @@ function carouselApiBody(
       on(root, "focusin", (event) => {
         const from = event.relatedTarget as Node | null
         if (
-          store.get().playing &&
+          change.latest("playing") &&
           !store.get().disabled &&
           isFocusFromKeyboard() &&
           !(from && root.contains(from))
@@ -861,7 +863,9 @@ function carouselApiBody(
   })
 
   const indicators = carouselIndicators(context, go)
-  const viewportKeys = carouselKeys(context, go, followDirection)
+  const viewportKeys = carouselKeys(context, go, followDirection, () =>
+    change.latest("page")
+  )
   const onViewportKeyDown = (event: KeyboardEvent) => {
     if (!store.get().disabled) {
       viewportKeys(event)
@@ -888,6 +892,7 @@ function carouselApiBody(
     pause: (options?: CarouselPlayingOptions) => setPlaying(false, options),
     internal: {
       id,
+      latest: change.latest,
       canStep,
       ...indicators,
       bindRoot,

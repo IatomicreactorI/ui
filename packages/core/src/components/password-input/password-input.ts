@@ -311,7 +311,8 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
     // state again a task later, in case the change was canceled or is controlled.
     function hide(reason: PasswordInputVisibleChangeReason, event?: Event) {
       const el = control()
-      if (!store.get().visible || !el) {
+      // The field shows the password, or a controlled change this tick will.
+      if (!(store.get().visible || change.latest("visible")) || !el) {
         return
       }
       showText(el, false)
@@ -334,7 +335,7 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
         reason,
         event,
       }: ChangeOptions<PasswordInputVisibleChangeReason> = {}) =>
-        setVisible(!store.get().visible, { reason, event }),
+        setVisible(!change.latest("visible"), { reason, event }),
       internal: {
         ...text.internal,
         control,
@@ -345,7 +346,10 @@ const passwordInputPrimitive = /* @__PURE__ */ definePrimitive({
           if (isDisabled(store.get())) {
             return
           }
-          setVisible(!store.get().visible, { reason: "toggle-press", event })
+          setVisible(!change.latest("visible"), {
+            reason: "toggle-press",
+            event,
+          })
           const el = control()
           // A press without an event, like one a test sends through `press`, has no pointer behind it.
           const pointer =

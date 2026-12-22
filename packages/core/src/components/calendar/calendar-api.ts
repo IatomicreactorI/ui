@@ -550,15 +550,19 @@ function calendarApi<
   }
 
   function reveal(date: ISODate, reason: MonthChangeReason, event?: Event) {
-    const state = store.get()
-    const first = monthToShow(date, state.month, state.months, state.pageBy)
-    if (first !== state.month) {
+    const { months, pageBy } = store.get()
+    const month = change.latest("month")
+    const first = monthToShow(date, month, months, pageBy)
+    if (first !== month) {
       setMonth(first, reason, event)
     }
   }
 
   function step(direction: -1 | 1, reason: MonthChangeReason, event?: Event) {
-    const target = stepTarget(store.get(), direction)
+    const target = stepTarget(
+      { ...store.get(), month: change.latest("month") },
+      direction
+    )
     return !target.disabled && setMonth(target.month, reason, event)
   }
 
@@ -567,12 +571,13 @@ function calendarApi<
     if (isDisabled(state) || state.readOnly || blockedDate(state, date)) {
       return
     }
+    const value = change.latest("value")
     if (state.mode === "multiple") {
-      const value = state.value as ISODate[]
+      const dates = value as ISODate[]
       setValue(
-        value.includes(date)
-          ? value.filter((selected) => selected !== date)
-          : [...value, date],
+        dates.includes(date)
+          ? dates.filter((selected) => selected !== date)
+          : [...dates, date],
         "item-press",
         event
       )
@@ -591,15 +596,15 @@ function calendarApi<
       if (
         pressed.value &&
         (setValue(pressed.value, "item-press", event) ||
-          sameDates(store.get().value, pressed.value))
+          sameDates(change.latest("value"), pressed.value))
       ) {
         hooks.picked?.(event)
       }
-    } else if (state.deselectable && state.value === date) {
+    } else if (state.deselectable && value === date) {
       setValue(null, "item-press", event)
     } else if (
       setValue(date, "item-press", event) ||
-      store.get().value === date
+      change.latest("value") === date
     ) {
       hooks.picked?.(event)
     }
@@ -692,7 +697,11 @@ function calendarApi<
       select(kind: "month" | "year", value: number, event?: Event) {
         if (Number.isInteger(value)) {
           setMonth(
-            selectedMonth(store.get(), kind, value),
+            selectedMonth(
+              { ...store.get(), month: change.latest("month") },
+              kind,
+              value
+            ),
             "select-change",
             event
           )

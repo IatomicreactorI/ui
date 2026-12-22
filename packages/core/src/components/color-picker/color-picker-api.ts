@@ -162,9 +162,14 @@ function colorPickerApiBody(
   let heldKey: KeyboardEvent | undefined
 
   const begin = () => {
-    start = store.get().value
+    start = change.latest("value")
     changed = undefined
   }
+
+  const latestColor = () =>
+    moved && change.latest("value") !== store.get().value
+      ? moved
+      : store.get().color
 
   const channel = (name: ColorChannel | undefined) =>
     channelOf(store.get().space, name)
@@ -181,10 +186,16 @@ function colorPickerApiBody(
   function setColor(color: Color, details: Details, notify = true) {
     const state = store.get()
     const value = output(color, state)
+    const latest = change.latest("value")
+    if (value === latest && value !== state.value) {
+      moved = color
+      return true
+    }
     const before = state.color
+    const wasMoved = moved
     moved = undefined
     store.set({ color })
-    if (value === state.value) {
+    if (value === latest) {
       return true
     }
     const done = change("value", value, {
@@ -193,6 +204,7 @@ function colorPickerApiBody(
     })
     if (!done) {
       store.set({ color: before })
+      moved = wasMoved
     } else {
       changed = value
       // Until the owner passes the value back, the parts stay on the one it holds.
@@ -223,7 +235,7 @@ function colorPickerApiBody(
     } else if (fitted !== held) {
       store.set({ color: fitted })
     }
-    const value = changed ?? store.get().value
+    const value = changed ?? change.latest("value")
     changed = undefined
     if (from === undefined || from === value) {
       return
@@ -265,18 +277,17 @@ function colorPickerApiBody(
       step: spec.step,
       label: spec.label,
     })
+    const point = (color: Color) => {
+      const { x, y } = axes()
+      return { x: readChannel(color, x), y: readChannel(color, y) }
+    }
     made = createArea(context, {
-      value: (state) => {
-        const { x, y } = axes()
-        return {
-          x: readChannel(state.color, x),
-          y: readChannel(state.color, y),
-        }
-      },
+      value: (state) => point(state.color),
+      latest: () => point(latestColor()),
       set: (value, details) => {
         const { x, y } = axes()
         return setColor(
-          withChannel(withChannel(store.get().color, x, value.x), y, value.y),
+          withChannel(withChannel(latestColor(), x, value.x), y, value.y),
           details
         )
       },
@@ -342,10 +353,11 @@ function colorPickerApiBody(
       max: spec.max,
       step: spec.step,
     })
-    if (snapped === sliderValue(channelName)) {
+    const color = latestColor()
+    if (snapped === readChannel(color, spec)) {
       return false
     }
-    return setColor(withChannel(store.get().color, spec, snapped), details)
+    return setColor(withChannel(color, spec, snapped), details)
   }
 
   const api = {
@@ -452,7 +464,7 @@ function colorPickerApiBody(
           return
         }
         const spec = channel(name)
-        const current = sliderValue(name)
+        const current = readChannel(latestColor(), spec)
         const rtl = event.target instanceof Element && isRTL(event.target)
         const steps = spec.step * (event.shiftKey ? 10 : 1)
         const keys: Record<string, number> = {

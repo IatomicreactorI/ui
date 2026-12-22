@@ -223,14 +223,39 @@ function createValueSelection(config: {
   const values = () => memoFor(store.get().value).values
   const keys = () => memoFor(store.get().value).keys
 
-  // Whether an item is selected: by key, or by `isItemEqualToValue` for object
-  // values that aren't the same object.
-  function isSelected(key: string, itemValue?: unknown) {
+  // Whether a value holds an item: by key, or by `isItemEqualToValue` for
+  // object values that aren't the same object.
+  function holdsItem(
+    held: { values: readonly unknown[]; set: ReadonlySet<string> },
+    key: string,
+    itemValue?: unknown
+  ) {
     const equal = options().isItemEqualToValue
     if (equal && itemValue !== undefined) {
-      return values().some((value) => equal(itemValue, value))
+      return held.values.some((value) => equal(itemValue, value))
     }
-    return memoFor(store.get().value).set.has(key)
+    return held.set.has(key)
+  }
+
+  const isSelected = (key: string, itemValue?: unknown) =>
+    holdsItem(memoFor(store.get().value), key, itemValue)
+
+  // A value a command builds on may not have rendered yet, like one a
+  // controlled change asked for. Reading it leaves the memo renders share.
+  function of(value: unknown) {
+    const held = value === store.get().value ? memoFor(value) : fresh(value)
+    return {
+      values: held.values as readonly unknown[],
+      keys: held.keys as readonly string[],
+      has: (key: string, itemValue?: unknown) =>
+        holdsItem(held, key, itemValue),
+    }
+  }
+
+  function fresh(value: unknown) {
+    const values = listOf(value)
+    const keys = values.map(toKey)
+    return { values, keys, set: new Set(keys) }
   }
 
   // The text a value shows: from `itemToLabel`, its item, or the value itself.
@@ -335,15 +360,18 @@ function createValueSelection(config: {
     // its item's icon. Not for a label the root found among its children.
     needsItems: (hasValueIcon: boolean) =>
       unlabeled().length > 0 || (hasValueIcon && keys().length > 0),
-    // The value with an item added, or removed when it's there, for `multiple`.
-    toggled(key: string, itemValue: unknown) {
-      if (!isSelected(key, itemValue)) {
-        return [...values(), itemValue]
+    of,
+    // `from` with an item added, or removed when it's there, for `multiple`.
+    toggled(key: string, itemValue: unknown, from: unknown) {
+      const held = of(from)
+      if (!held.has(key, itemValue)) {
+        return [...held.values, itemValue]
       }
-      return values().filter((value) => toKey(value) !== key)
+      return held.values.filter((value) => toKey(value) !== key)
     },
-    // The value without one item's key, for removing a chip.
-    without: (key: string) => values().filter((value) => toKey(value) !== key),
+    // `from` without one item's key, for removing a chip.
+    without: (key: string, from: unknown) =>
+      of(from).values.filter((value) => toKey(value) !== key),
     // What selecting nothing is: `null`, or an empty list with `multiple`.
     empty: () => (store.get().multiple ? [] : null),
     // Sets the value a browser restored, from the keys it saved, through

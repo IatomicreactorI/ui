@@ -159,9 +159,9 @@ function fileInputApiBody(
 
   // The rules for the next files. With `multiple`, `maxFiles` counts the files
   // it holds, so a full list rejects new ones, and its drags show it.
-  const rules = () => {
+  const rules = (value = store.get().value) => {
     const { accept, maxFiles, maxSize, minSize, validate } = options()
-    const { multiple, value } = store.get()
+    const { multiple } = store.get()
     const room =
       maxFiles !== undefined && multiple
         ? Math.max(0, maxFiles - value.length)
@@ -240,7 +240,7 @@ function fileInputApiBody(
         `[ui-sdk] file-input#${id} ${added.length} added, ${removed.length} removed, ${rejected.length} rejected (${reason})`
       )
     }
-    const differs = !sameValue(store.get().value, next)
+    const differs = !sameValue(change.latest("value"), next)
     const changed = differs && change("value", [...next], { event, ...summary })
     // After the change, so a handler that clears messages on a change doesn't
     // clear the ones for this batch's rejections.
@@ -280,15 +280,16 @@ function fileInputApiBody(
     if (isDisabled(state)) {
       return false
     }
-    const { accepted, rejected } = validateFiles(files, rules())
+    const value = change.latest("value")
+    const { accepted, rejected } = validateFiles(files, rules(value))
     if (!state.multiple && !accepted.length) {
-      return commit(state.value, reason, event, { rejected })
+      return commit(value, reason, event, { rejected })
     }
-    const current = state.multiple ? state.value : noFiles
+    const current = state.multiple ? value : noFiles
     const added = accepted.filter((file) => !current.includes(file))
     const removed = state.multiple
       ? noFiles
-      : state.value.filter((file) => !added.includes(file))
+      : value.filter((file) => !added.includes(file))
     return commit([...current, ...added], reason, event, {
       added,
       removed,
@@ -301,12 +302,12 @@ function fileInputApiBody(
     reason: FileInputValueChangeReason = "imperative",
     event?: Event
   ) {
-    const state = store.get()
-    if (isDisabled(state) || !state.value.includes(file)) {
+    const value = change.latest("value")
+    if (isDisabled(store.get()) || !value.includes(file)) {
       return false
     }
     return commit(
-      state.value.filter((item) => item !== file),
+      value.filter((item) => item !== file),
       reason,
       event,
       { removed: [file] }
@@ -319,7 +320,7 @@ function fileInputApiBody(
     reason: FileInputValueChangeReason,
     event?: Event
   ) {
-    const { value } = store.get()
+    const value = change.latest("value")
     return commit(files, reason, event, {
       added: files.filter((file) => !value.includes(file)),
       removed: value.filter((file) => !files.includes(file)),

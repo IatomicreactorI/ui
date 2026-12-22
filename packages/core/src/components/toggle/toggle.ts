@@ -264,6 +264,13 @@ function toggleApiBody(
     return !details.canceled
   }
 
+  const pressedNow = () => {
+    const owner = group()
+    return owner
+      ? owner.internal.pressedNow(key())
+      : change.latest("pressed") === true
+  }
+
   function write(
     pressed: boolean,
     { reason = "imperative", event }: ToggleChangeOptions = {}
@@ -291,7 +298,7 @@ function toggleApiBody(
     setPressed: (pressed: boolean, details?: ToggleChangeOptions) =>
       !isDisabled(store.get()) && write(pressed, details),
     toggle: (details?: ToggleChangeOptions) =>
-      api.setPressed(store.get().pressed !== true, details),
+      api.setPressed(!pressedNow(), details),
     focus: () => element("root")?.focus(),
     internal: {
       // A page's own write, like the web element's `pressed` property. It

@@ -494,6 +494,7 @@ function createPopup<
     ),
     change: (open, details) =>
       change("open", open, { ...details, ...rules?.details?.() }),
+    latest: () => change.latest("open"),
     onDestroy: context.onDestroy,
     // Read on every close, once the rules exist.
     get returnFocus() {

@@ -263,6 +263,7 @@ const paginationPrimitive = /* @__PURE__ */ definePrimitive({
   api: (context) => {
     const { store, element } = context
     const change = createChange(context)
+    const latestState = () => ({ ...store.get(), page: change.latest("page") })
     let cached: { key: string; items: PaginationRangeItem[] } | undefined
 
     // The range, the same array until something it depends on changes, so
@@ -319,7 +320,7 @@ const paginationPrimitive = /* @__PURE__ */ definePrimitive({
       event?: Event,
       pressed?: { el: HTMLElement; slot: "link" | Step }
     ) {
-      const state = store.get()
+      const state = latestState()
       const target = clampPage(page, state.pageCount)
       if (target === currentPage(state)) {
         return false
@@ -331,7 +332,7 @@ const paginationPrimitive = /* @__PURE__ */ definePrimitive({
     const step =
       (kind: Step) =>
       ({ reason = "imperative", event }: PaginationChangeOptions = {}) => {
-        const target = stepTarget(store.get(), kind, false)
+        const target = stepTarget(latestState(), kind, false)
         return !target.disabled && go(target.page, reason, event)
       }
 
@@ -362,7 +363,7 @@ const paginationPrimitive = /* @__PURE__ */ definePrimitive({
           }
           if (
             opensElsewhere(event, el) ||
-            target.page === currentPage(store.get())
+            target.page === currentPage(latestState())
           ) {
             return
           }

@@ -40,6 +40,12 @@ type AreaOptions<State extends object> = {
    */
   value: (state: State) => AreaValue
   /**
+   * Reads the point the last change asked for, which a controlled value
+   * holds until the owner renders it, like `() => change.latest("value")`.
+   * Defaults to `value` on the current state.
+   */
+  latest?: () => AreaValue
+  /**
    * Asks for a new value and returns whether it went through. Pass the
    * primitive's change: `set: (value, details) => change("value", value, details)`.
    */
@@ -92,7 +98,7 @@ function createArea<State extends object>(
   const { store } = context
   const x = () => axisOf(options.x?.())
   const y = () => axisOf(options.y?.())
-  const value = () => options.value(store.get())
+  const value = () => options.latest?.() ?? options.value(store.get())
   const drags = createDragSession(context.onDestroy)
 
   const fraction = (n: number, axis: ReturnType<typeof axisOf>) =>

@@ -56,6 +56,11 @@ function changeFrom<Options, State extends object>(
   // same value from inside, like a view that renders it back, is the same
   // change: it does nothing itself, so the outer change commits or cancels it.
   const changing = new Map<string, unknown>()
+  // A controlled key's value a change asked for, until the owner renders or
+  // the tick ends, so the next command in the same tick builds on it.
+  const pending = new Map<string, unknown>()
+  const latest = <Key extends keyof State & string>(key: Key) =>
+    pending.has(key) ? (pending.get(key) as State[Key]) : store.get()[key]
 
   // A controlled key's next options report the source of the change that asked for them.
   context.onOptions((next, synced) => {
@@ -64,6 +69,11 @@ function changeFrom<Options, State extends object>(
     }
     if (!synced) {
       return
+    }
+    for (const key of pending.keys()) {
+      if (key in synced) {
+        pending.delete(key)
+      }
     }
     let source: ChangeSource | undefined
     for (const [key, entry] of requested) {
@@ -81,7 +91,7 @@ function changeFrom<Options, State extends object>(
     context.onDestroy(() => forgetControlled(requested))
   }
 
-  return <Key extends keyof State & string>(
+  const change = <Key extends keyof State & string>(
     key: Key,
     value: State[Key],
     details: {
@@ -96,7 +106,7 @@ function changeFrom<Options, State extends object>(
     }
     const ask = (asked.get(key) ?? 0) + 1
     asked.set(key, ask)
-    const previous = store.get()[key]
+    const previous = latest(key)
     if (sameValue(previous, value)) {
       return false
     }
@@ -159,6 +169,18 @@ function changeFrom<Options, State extends object>(
     }
     watchers.change?.(context.id, key, value, callbackDetails, previous)
     if (isControlled) {
+      // A change the callback asked for itself, like a correction, is the one to build on.
+      if (
+        asked.get(key) === ask &&
+        sameValue((options() as Record<string, unknown>)[key], current[key])
+      ) {
+        pending.set(key, value)
+        queueMicrotask(() => {
+          if (pending.get(key) === value) {
+            pending.delete(key)
+          }
+        })
+      }
       requested.set(key, { value, source: callbackDetails.source })
       if (dev) {
         expectControlled(
@@ -177,6 +199,7 @@ function changeFrom<Options, State extends object>(
     }
     return true
   }
+  return Object.assign(change, { latest })
 }
 
 // `createCommit` (in `input-source.ts`) with its source given.

@@ -280,6 +280,20 @@ describe("image cropper", () => {
     expect(cropper.api.getCrop()).toMatchObject({ x: 0 })
   })
 
+  test("a controlled flip right after setCrop builds on the crop it asked for", () => {
+    const onCropCommit = vi.fn()
+    const crop = { x: 100, y: 60, width: 200, height: 120 }
+    const cropper = make({ crop, onCropCommit })
+    load(cropper)
+    expect(cropper.api.setCrop({ ...crop, y: 43 })).toBe(true)
+    expect(cropper.api.flip()).toBe(true)
+    expect(onCropCommit.mock.calls.map(([next]) => next)).toMatchObject([
+      { y: 43, flipX: false },
+      { y: 43, flipX: true },
+    ])
+    expect(cropper.api.getCrop()).toMatchObject({ y: 60, flipX: false })
+  })
+
   test("a controlled crop changed in place moves the cropper", () => {
     const crop = { x: 0, y: 0, width: 100, height: 100 }
     const cropper = make({ crop })

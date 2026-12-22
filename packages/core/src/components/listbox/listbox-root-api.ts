@@ -157,6 +157,7 @@ function listboxApiBody(
     onDestroy: context.onDestroy,
   })
   const icons = createItemIcons(store)
+  const held = () => selection.of(change.latest("value"))
 
   const order = () => listbox.entries().map((entry) => entry.key)
   const selectable = (key: string) => {
@@ -246,8 +247,9 @@ function listboxApiBody(
 
   // Selects these keys, keeping the values already selected as they are, so object values keep their identity.
   function setKeys(keys: string[], why: Change) {
+    const before = held()
     const current = new Map(
-      selection.keys().map((key, index) => [key, selection.values()[index]])
+      before.keys.map((key, index) => [key, before.values[index]])
     )
     const value = keys.map((key) =>
       current.has(key) ? current.get(key) : listbox.valueOf(key)
@@ -268,7 +270,7 @@ function listboxApiBody(
     if (!entry || listbox.disabled(entry)) {
       return
     }
-    if (selection.isSelected(key, entry.value)) {
+    if (held().has(key, entry.value)) {
       if (store.get().deselectable && why.reason === "item-press") {
         setValue(null, why)
       }
@@ -279,7 +281,7 @@ function listboxApiBody(
 
   // Toggling, replacing, Shift ranges from the anchor and select all, on keys.
   const keySelection = createKeySelection({
-    keys: selection.keys,
+    keys: () => held().keys,
     set: setKeys,
     order,
     selectable,
@@ -409,12 +411,10 @@ function listboxApiBody(
       if (!store.get().multiple) {
         return false
       }
-      const missing = order().filter(
-        (key) => selectable(key) && !selection.isSelected(key)
-      )
+      const { keys, has } = held()
+      const missing = order().filter((key) => selectable(key) && !has(key))
       return (
-        missing.length > 0 &&
-        setKeys([...selection.keys(), ...missing], { reason, event })
+        missing.length > 0 && setKeys([...keys, ...missing], { reason, event })
       )
     },
     getHighlighted() {

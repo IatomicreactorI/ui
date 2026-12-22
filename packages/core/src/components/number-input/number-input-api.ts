@@ -198,17 +198,20 @@ function numberInputApiBody(
     return formInternals(root) ? root : element("hidden-input")
   }
 
+  const latestState = () => ({ ...store.get(), value: change.latest("value") })
+
   // The value typed so far, or the value when nothing is typed.
   const current = () => {
+    if (!edited) {
+      return change.latest("value")
+    }
     const state = store.get()
     if (state.text.trim() === "") {
       return null
     }
-    if (!edited) {
-      return state.value
-    }
     return (
-      parseNumber(state.text, localeOf(state), readFormat(state)) ?? state.value
+      parseNumber(state.text, localeOf(state), readFormat(state)) ??
+      change.latest("value")
     )
   }
 
@@ -269,7 +272,7 @@ function numberInputApiBody(
     reason: NumberInputValueChangeReason,
     event?: Event
   ) {
-    const state = store.get()
+    const state = latestState()
     if (
       !canStep(state, steps, size === "small" ? state.smallStep : state.step)
     ) {
@@ -383,7 +386,7 @@ function numberInputApiBody(
         edited = false
         // A controlled value arrives after this event, so its commit reports
         // the value just asked for.
-        let asked = state.value
+        let asked = change.latest("value")
         const isEmpty = state.text.trim() === ""
         const parsed = isEmpty
           ? null
@@ -464,7 +467,7 @@ function numberInputApiBody(
           disabled: () => disabled() || el.hasAttribute("disabled"),
           onPress: (press) => {
             const event = press.event as PointerEvent
-            if (!drags.accepts(event) || !canStep(store.get(), direction)) {
+            if (!drags.accepts(event) || !canStep(latestState(), direction)) {
               return false
             }
             // Keeps focus where it is, so a phone's keyboard stays as it was.
@@ -479,7 +482,7 @@ function numberInputApiBody(
               event.shiftKey ? "large" : "step",
               reason,
               event
-            ) && canStep(store.get(), direction),
+            ) && canStep(latestState(), direction),
           onEnd: ({ event }) => commitPress(event),
         })
       },
