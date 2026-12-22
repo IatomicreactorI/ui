@@ -9,8 +9,6 @@
 //   once and play the difference back as a spring on the sheet's `translate`,
 //   since `scrollTo({ behavior: "smooth" })` has a fixed curve. The sheet
 //   moves, never the markers: WebKit snaps to transformed boxes as drawn.
-// - A sheet that can't be dismissed starts the scroll at its smallest snap
-//   point, so the native bounce past it is the resistance.
 // - The scroller reaches past the layout viewport's bottom, under iOS 26
 //   Safari's floating toolbar, and closes from there.
 // - While the sheet isn't at its largest snap point, its scroll areas are
@@ -47,8 +45,8 @@ import { supportsLinear } from "./sheet-effects"
 // `scrollend` isn't supported.
 const restTimeout = 120
 
-// Room past the largest snap point, so browsers without a native bounce still
-// show a stretch before snapping back.
+// Room past the largest snap point, and below the smallest of a sheet that can't
+// be dismissed, so browsers without a native bounce still show a stretch.
 const overscrollRoom = 24
 
 const closedSlack = 2
@@ -158,7 +156,7 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
     const config = options.config()
     extentAtTop = config.dismissible
       ? -toolbarBleed
-      : config.snapPoints[0].extent
+      : config.snapPoints[0].extent - overscrollRoom
     sheet.style.top = `${container() - extentAtTop}px`
     for (const marker of markers) {
       marker.remove()
@@ -254,8 +252,9 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
       )
       return moveTo(points[index].id, "swipe")
     }
-    // The native bounce past the smallest snap point is the only sign of a refused swipe.
-    if (!options.config().dismissible && host.scrollTop < -2) {
+    // A finger that pulled the sheet below its smallest snap point asked to dismiss it.
+    const { dismissible, snapPoints } = options.config()
+    if (!dismissible && scrollExtent() < snapPoints[0].extent - 2) {
       options.onDismissAttempt()
     }
     // A passive `touchend` can reach the page after `scrollend`, so a rest missed while the

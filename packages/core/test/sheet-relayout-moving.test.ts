@@ -110,7 +110,7 @@ test("a resize that moves where scrolling starts aims the open again", () => {
   seen.dismissible = false
   driver!.relayout(false)
   expect(seen.motions).toHaveLength(2)
-  expect(document.querySelector("div")!.scrollTop).toBe(0)
+  expect(document.querySelector("div")!.scrollTop).toBe(24)
 })
 
 test("a resize at rest still settles where the sheet rests now", () => {
