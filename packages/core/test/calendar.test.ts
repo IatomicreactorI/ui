@@ -353,6 +353,17 @@ describe("calendar", () => {
     ).toBe(false)
   })
 
+  test("a day cell shows the number alone in locales that write a unit after it", () => {
+    for (const locale of ["zh-CN", "ja", "ko"]) {
+      const { day } = mount({ defaultMonth: "2026-10", locale })
+      expect(day("2026-10-16").textContent).toBe("16")
+    }
+    const { day } = mount({ defaultMonth: "2026-10", locale: "zh-CN" })
+    expect(day("2026-10-16").getAttribute("aria-label")).toBe(
+      "2026年10月16日星期五"
+    )
+  })
+
   test("monthFormat writes the heading's month names, while the grid keeps the full name", () => {
     const { container, heading } = mount({
       defaultMonth: "2026-10",

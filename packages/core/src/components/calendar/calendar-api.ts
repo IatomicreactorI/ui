@@ -371,6 +371,14 @@ function gridState(state: State, offset: number) {
   return grid
 }
 
+// Chinese, Japanese and Korean write a unit after the number, "16日", which
+// would repeat in every cell, so a cell keeps only the day part.
+function dayNumber(locale: string, day: number) {
+  return dateFormatter(locale, { day: "numeric" })
+    .formatToParts(Date.UTC(2000, 0, day))
+    .find((part) => part.type === "day")!.value
+}
+
 function dayState(state: State, props: CalendarDayProps) {
   const date = props.value
   const range = shownRange(state)
@@ -381,9 +389,7 @@ function dayState(state: State, props: CalendarDayProps) {
       : state.value === date
   return {
     date,
-    label: dateFormatter(localeOf(state), { day: "numeric" }).format(
-      Date.UTC(2000, 0, Number(date.slice(8)))
-    ),
+    label: dayNumber(localeOf(state), Number(date.slice(8))),
     selected,
     today: state.today === date,
     outside: isOutside(state, props),
