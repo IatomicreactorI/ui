@@ -292,19 +292,19 @@ function stepperApiBody(
   const disabled = (key: string) => !!itemProps(key)?.disabled
 
   // Before triggers bind, like on a server, the steps rendered so far stand
-  // in for the order. Parts render in document order, so a step rendering
-  // before the current one has rendered comes before it.
+  // in for the order, as parts render in document order. They outlast the
+  // parts a hydration that yields drops before they commit.
+  const rendered: string[] = []
   function order(state: State) {
     if (state.order.length) {
       return state.order
     }
-    const keys: string[] = []
     for (const part of context.parts()) {
-      if (part.slot === "item") {
-        keys.push(part.key)
+      if (part.slot === "item" && !rendered.includes(part.key)) {
+        rendered.push(part.key)
       }
     }
-    return keys
+    return rendered
   }
 
   // The step before one that left the page, current until the value moves,
@@ -405,6 +405,7 @@ function stepperApiBody(
           after.find((key) => !disabled(key)) ??
           null
       }
+      rendered.length = 0
       store.set({ order: after })
       if (at !== -1 && !after.includes(value!) && !controlled()) {
         change("value", standIn, { reason: "item-removed" })
