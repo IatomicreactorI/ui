@@ -317,9 +317,19 @@ function createScrollSnapDriver(options: SheetDriverOptions) {
         options.onSnap(effect.id, effect.reason)
       }
     }
-    if (state.restingIndex >= 0) {
-      settle(config.snapPoints[state.restingIndex].id)
+    if (state.restingIndex < 0) {
+      return
     }
+    const point = config.snapPoints[state.restingIndex]
+    const shown = host.scrollTop + extentAtTop
+    // iOS Safari doesn't snap back out of the room past the largest snap point
+    // after its own bounce, so the sheet would stay stretched until the next touch.
+    if (shown > largestExtent() + 1) {
+      return animateTo(point.extent, shown, performance.now(), () =>
+        settle(point.id)
+      )
+    }
+    settle(point.id)
   }
 
   function onVisibility(entries: IntersectionObserverEntry[]) {
