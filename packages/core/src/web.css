@@ -982,6 +982,32 @@
     outline: none;
   }
 
+  /* A popup stays where its part is, so without these it would take the text
+     styles of whatever holds it, like a table header's. */
+  :where(
+    [data-slot="menu-content"],
+    [data-slot="select-content"],
+    [data-slot="combobox-content"],
+    [data-slot="autocomplete-content"],
+    [data-slot="trigger-menu-content"],
+    [data-slot="popover-content"],
+    [data-slot="hover-card-content"],
+    [data-slot="tooltip-content"],
+    [data-slot="date-picker-content"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="drawer-content"],
+    [data-slot="navigation-menu-viewport"],
+    [data-slot="navigation-menu-content"][popover]
+  ) {
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-align: start;
+    text-transform: none;
+    white-space: normal;
+  }
+
   :is(
     [data-slot="select-content"],
     [data-slot="combobox-content"],
