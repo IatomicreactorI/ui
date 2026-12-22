@@ -17,6 +17,7 @@ import type {
 } from "@ui-sdk/core/dialog"
 import type { Primitive } from "@ui-sdk/core"
 import * as React from "react"
+import { FieldContext } from "./field-context"
 import {
   Connected,
   renderPopup,
@@ -203,8 +204,13 @@ function dialogParts(
       },
       partProps
     )
+    // A field around the dialog doesn't reach into it: a control inside is its own.
     return (
-      element && (inline || placed ? element : renderPopup(element, target))
+      element && (
+        <FieldContext.Provider value={null}>
+          {inline || placed ? element : renderPopup(element, target)}
+        </FieldContext.Provider>
+      )
     )
   }
 

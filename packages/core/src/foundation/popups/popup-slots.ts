@@ -17,7 +17,8 @@ import {
   type PopupFocusTarget,
   popupShownAttrs,
 } from "./popup"
-import { ownsEvent, registerPopupElement } from "./popup-elements"
+import { ownsEvent, registerPopupContent } from "./popup-elements"
+import { closeToFields } from "../forms/field-root"
 import type { createPopup, PopupState } from "./create-popup"
 
 /**
@@ -307,7 +308,7 @@ function popupContent<State extends PopupState, Api extends PopupApi>(
       finalFocus: "string",
       keepMounted: "boolean",
     },
-    connect: registerPopupElement,
+    connect: registerPopupContent,
     role: (state, { api }) => api.internal.role,
     roles: ["dialog", "alertdialog", "menu", "tooltip"],
     // Only Tab: a menu built on these parts brings its own arrow keys.
@@ -350,9 +351,12 @@ function popupContent<State extends PopupState, Api extends PopupApi>(
       const observer = new MutationObserver(name)
       observer.observe(el, { attributeFilter: ["aria-label"] })
       const unbind = bindPopupContent(el, part.api.internal, part.key, part)
+      // Frameworks bind the content without connecting it.
+      const release = closeToFields(el)
       return () => {
         observer.disconnect()
         unbind?.()
+        release()
       }
     },
   })

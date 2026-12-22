@@ -1,3 +1,5 @@
+import { closeToFields } from "../forms/field-root"
+
 const registry = () =>
   ((globalThis as Record<symbol, unknown>)[
     Symbol.for("ui-sdk.popup-elements@1")
@@ -48,4 +50,15 @@ function ownsEvent(
   return (event.target as Element).closest(same) === el
 }
 
-export { inPopupElement, ownsEvent, registerPopupElement }
+// A field around a popup doesn't reach into it: a control inside is the
+// popup's own, like a search box in a popover beside the field's input.
+function registerPopupContent(el: HTMLElement) {
+  const unregister = registerPopupElement(el)
+  const release = closeToFields(el)
+  return () => {
+    unregister()
+    release()
+  }
+}
+
+export { inPopupElement, ownsEvent, registerPopupContent, registerPopupElement }

@@ -14,6 +14,7 @@ import {
   type DrawerOutletState,
 } from "@ui-sdk/core/drawer"
 import * as React from "react"
+import { FieldContext } from "./field-context"
 import {
   Connected,
   renderPopup,
@@ -156,7 +157,14 @@ function DrawerContent<Payload = unknown>({
     { initialFocus, finalFocus, keepMounted },
     partProps
   )
-  return element && renderPopup(element, target)
+  // A field around the popup doesn't reach into it: a control inside is its own.
+  return (
+    element && (
+      <FieldContext.Provider value={null}>
+        {renderPopup(element, target)}
+      </FieldContext.Provider>
+    )
+  )
 }
 
 /**

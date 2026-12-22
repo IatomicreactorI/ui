@@ -9,7 +9,8 @@ The panel itself, positioned against its trigger, named by its title and describ
     type PopoverContentProps,
     type PopoverContentState,
   } from "@ui-sdk/core/popover"
-  import { getContext } from "svelte"
+  import { getContext, setContext } from "svelte"
+  import { FieldKey } from "../field/context"
   import Part from "../part.svelte"
   import { useHandle } from "../instance"
   import {
@@ -42,6 +43,8 @@ The panel itself, positioned against its trigger, named by its title and describ
     } = $props()
 
   const popover = useHandle(popoverPrimitive)
+  // A field around the popover doesn't reach into it: a control inside is its own.
+  setContext(FieldKey, undefined)
   const fromRoot = getContext<ContainerContext | undefined>(ContainerKey)
   const target = usePopupContainer(() => container ?? fromRoot?.())
   providePopupContainer(target)

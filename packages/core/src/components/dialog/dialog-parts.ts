@@ -11,7 +11,8 @@ import {
   popupTriggerAttrs,
 } from "../../foundation/popups/popup"
 import { styleReset } from "../../foundation/popups/popup-features"
-import { registerPopupElement } from "../../foundation/popups/popup-elements"
+import { registerPopupContent } from "../../foundation/popups/popup-elements"
+import { closeToFields } from "../../foundation/forms/field-root"
 import {
   bindPopupContent,
   bindTrigger,
@@ -165,7 +166,7 @@ function dialogSlots(
         keepMounted: "boolean",
         inline: "boolean",
       },
-      connect: registerPopupElement,
+      connect: registerPopupContent,
       role: alert ? "alertdialog" : "dialog",
       state: (state) => ({
         open: state.open,
@@ -220,6 +221,7 @@ function dialogSlots(
           )
         }
         contents.add(el)
+        const release = closeToFields(el)
         const unbind = bindPopupContent(el, api.internal, key, part)
         settleFlag(store, "titled")
         // How much the on-screen keyboard covers, so the dialog can move above it. A sheet follows it itself.
@@ -229,6 +231,7 @@ function dialogSlots(
           offStack()
           offKeyboard?.()
           unbind()
+          release()
           contents.delete(el)
           el.style.removeProperty("--dialog-stack")
         }

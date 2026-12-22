@@ -10,6 +10,7 @@ import {
   useContext,
   type Context,
 } from "solid-js"
+import { FieldContext } from "./field-context"
 import { mayHaveProp, usePart, type PrimitiveHandle } from "./use-primitive"
 
 // Where a popup renders: an element or fragment, or nothing to render in place.
@@ -117,12 +118,20 @@ function popupPart<P extends Primitive, S extends SlotName<P>>(
   inline?: () => boolean | undefined
 ) {
   const element = () => usePart(popup, slot, part, props, "div")
+  const rendered = () =>
+    renderPopup(
+      viewport ? () => viewport(popup, element) : element,
+      container,
+      inline
+    )
+  // A field around the popup doesn't reach into its content: a control there is
+  // its own. The provider sits inside the Show, which keeps the order parts bind in.
   return (
     <Show when={popup.present(slot, part)}>
-      {renderPopup(
-        viewport ? () => viewport(popup, element) : element,
-        container,
-        inline
+      {slot === "content" ? (
+        <FieldContext value={null}>{rendered()}</FieldContext>
+      ) : (
+        rendered()
       )}
     </Show>
   )

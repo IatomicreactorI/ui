@@ -15,6 +15,7 @@ import {
   type HoverCardTriggerProps,
   type HoverCardTriggerState,
 } from "@ui-sdk/core/hover-card"
+import { FieldContext } from "./field-context.ts"
 import {
   optionalBoolean,
   optionalNumber,
@@ -164,7 +165,8 @@ class HoverCardTrigger {
 @Directive({
   selector: "[uiHoverCardContent]",
   exportAs: "uiHoverCardContent",
-  providers: [PopupScope],
+  // A field around the popup doesn't reach into it: a control inside is its own.
+  providers: [PopupScope, { provide: FieldContext, useValue: null }],
 })
 class HoverCardContent {
   /** Which side of the trigger the card opens on. */

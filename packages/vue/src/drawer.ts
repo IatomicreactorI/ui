@@ -28,6 +28,7 @@ import {
   type InjectionKey,
   type PropType,
 } from "vue"
+import { FieldKey } from "./field-context"
 import { useReported } from "./action-errors"
 import { slotContent } from "./children"
 import {
@@ -279,6 +280,8 @@ const DrawerContent = withPayload(
       slots: Object as PartSlots<typeof drawerPrimitive, "content">,
       setup(props) {
         const drawer = useDrawer()
+        // A field around the drawer doesn't reach into it: a control inside is its own.
+        provide(FieldKey, null)
         const fromRoot = inject(ContainerKey, () => undefined)
         const target = usePopupContainer(() => props.container ?? fromRoot())
         const content = () => ({

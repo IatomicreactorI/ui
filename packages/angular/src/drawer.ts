@@ -19,6 +19,7 @@ import {
   type DrawerOutletState,
   type DrawerTriggerProps,
 } from "@ui-sdk/core/drawer"
+import { FieldContext } from "./field-context.ts"
 import {
   optionalBoolean,
   type StarInput,
@@ -345,7 +346,8 @@ class DrawerBackdrop {
 @Directive({
   selector: "[uiDrawerContent]",
   exportAs: "uiDrawerContent",
-  providers: [PopupScope],
+  // A field around the popup doesn't reach into it: a control inside is its own.
+  providers: [PopupScope, { provide: FieldContext, useValue: null }],
 })
 class DrawerContent {
   /** Where focus goes when the drawer opens. Opening with touch focuses the drawer itself, so no on-screen keyboard appears. */

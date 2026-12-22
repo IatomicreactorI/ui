@@ -22,6 +22,7 @@ import {
   type PropType,
   type SetupContext,
 } from "vue"
+import { FieldKey } from "./field-context"
 import { useReported } from "./action-errors"
 import { slotContent } from "./children"
 import {
@@ -297,6 +298,8 @@ function defineDialogParts(
         slots: Object as PartSlots<typeof primitive, "content">,
         setup(props) {
           const dialog = useHandle(primitive)
+          // A field around the dialog doesn't reach into it: a control inside is its own.
+          provide(FieldKey, null)
           const fromRoot = inject(ContainerKey, () => undefined)
           const target = usePopupContainer(() => props.container ?? fromRoot())
           const placed = inject(ViewportKey, null) === dialog
