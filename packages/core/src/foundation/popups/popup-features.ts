@@ -430,6 +430,11 @@ function hoverOpening(core: PopupCore, group?: ReturnType<typeof warmGroup>) {
       if (key === undefined) {
         return intent.enter(event)
       }
+      // A tap has no hover. Its press opens the popup or moves it to this
+      // trigger, and wouldn't once the tap's own pointerenter had moved it.
+      if (event.pointerType === "touch") {
+        return
+      }
       // Disabled while the delay ran, it stays closed.
       const open = () => {
         if (!opens() || core.triggerDisabled(key)) {
