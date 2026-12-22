@@ -684,6 +684,13 @@ const components: Record<string, Component> = {
       "StepperState",
       "StepperItemState",
     ],
+    allowed: {
+      // Next and Previous disable themselves from these, which every example shows.
+      hasNext: "StepperState",
+      hasPrevious: "StepperState",
+      // The examples style each status through data-complete and data-current.
+      status: "StepperItemState",
+    },
   },
   timeline: {
     source: "timeline/timeline.ts",
