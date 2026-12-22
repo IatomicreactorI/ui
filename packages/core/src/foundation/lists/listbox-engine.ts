@@ -723,6 +723,21 @@ function createListboxEngine(
   const disabled = (entry: ListEntry) =>
     entry.disabled || !!config.blocked?.(entry)
 
+  function showing() {
+    const box = config.container?.()
+    return !!box && rendered(box)
+  }
+  function hidden(entry: ListEntry) {
+    const el = registry.get(entry.key)?.el
+    return !!el?.isConnected && !rendered(el)
+  }
+  // Items the page hides, like one shown only in some states, are out of the
+  // keys' reach. A list that isn't showing, like a closed popup's, keeps them.
+  const reachable = (from: string | null) =>
+    showing()
+      ? entries().filter((entry) => entry.key === from || !hidden(entry))
+      : entries()
+
   // An item by key: from data, a mounted item, or one whose label was remembered,
   // like a chosen item that left the list.
   function find(key: string | null) {
@@ -800,11 +815,14 @@ function createListboxEngine(
       config.onHighlight?.(key, rowOf(list, index), event)
       if (config.onLastReached && index !== -1) {
         // Skipped items at the end can't be reached, so the last one left counts.
+        const visible = showing()
         let last = list.length - 1
-        if (config.skipDisabled) {
-          while (last > 0 && list[last].disabled) {
-            last--
-          }
+        while (
+          last > 0 &&
+          ((config.skipDisabled && list[last].disabled) ||
+            (visible && hidden(list[last])))
+        ) {
+          last--
         }
         if (index === last) {
           config.onLastReached()
@@ -836,12 +854,12 @@ function createListboxEngine(
     // A page stops at the ends, as the APG asks, though the arrows wrap.
     { loop = config.loop() && Math.abs(Number(step)) === 1 } = {}
   ) {
-    const all = entries()
+    const current = store.get().highlighted
+    const all = reachable(current)
     const count = all.length
     if (!count) {
       return undefined
     }
-    const current = store.get().highlighted
     if (!config.skipDisabled) {
       const index = current === null ? -1 : indexOf(all, current)
       if (index !== -1 || typeof step !== "number") {
@@ -967,7 +985,7 @@ function createListboxEngine(
 
   // The next enabled item whose label starts with what the user typed, after `from`.
   function search(char: string, from: string | null) {
-    const list = entries().filter((entry) => !entry.pinned)
+    const list = reachable(from).filter((entry) => !entry.pinned)
     const found = typeahead(
       char,
       list.map((entry) => (disabled(entry) ? "" : entry.label)),
@@ -1432,6 +1450,11 @@ function highlightedValue(listbox: Listbox, key: string | null) {
   const entry = listbox.find(key)
   return entry && !entry.pinned ? (entry.value ?? null) : null
 }
+
+const rendered = (el: HTMLElement) =>
+  !el.closest("[inert]") &&
+  (el.checkVisibility?.({ visibilityProperty: true }) ??
+    !el.closest("[hidden]"))
 
 export {
   createListboxEngine,
