@@ -5541,7 +5541,7 @@ describe("agent act behind a closed tab or section", () => {
 
   // An orders list as an adapter renders it: a page's rows mount while it's the
   // current page, and the fields under More options while that is open.
-  async function mountOrders() {
+  async function mountOrders(pageCount = 3) {
     const { collapsible } =
       await import("../src/components/collapsible/collapsible")
     const saved: Record<string, boolean> = {}
@@ -5564,10 +5564,12 @@ describe("agent act behind a closed tab or section", () => {
     }
     const rows = root.appendChild(document.createElement("div"))
     let leave = addSwitch(rows, "order-1", "Order 1")
+    const visits: number[] = []
     const pages = pagination({
       id: "pages",
-      pageCount: 3,
+      pageCount,
       onPageChange: (page) => {
+        visits.push(page)
         leave()
         leave = addSwitch(rows, `order-${page}`, `Order ${page}`)
       },
@@ -5597,7 +5599,7 @@ describe("agent act behind a closed tab or section", () => {
       () => pages.destroy(),
       () => more.destroy()
     )
-    return { pages, more, saved, root }
+    return { pages, more, saved, root, visits }
   }
 
   test("a section and a collapsible inside data-agent-confirm aren't opened to look, and a step on one needs a person", async () => {
@@ -5724,6 +5726,37 @@ describe("agent act behind a closed tab or section", () => {
     expect(outcome.error?.message).toMatch(
       /^No component "Order 9" on the page\. Its labels: Order 1, Pages, More options\. Behind what is closed: More options: Gift wrap\. page 2: Order 2\. page 3: Order 3\.$/
     )
+    expect(pages.get().page).toBe(1)
+    expect(more.get().open).toBe(false)
+  })
+
+  test("a wrong item reads two other pages of a long pagination and counts the rest", async () => {
+    const agent = createAgent()
+    const { pages, root, visits } = await mountOrders(20)
+    const site = select({
+      id: "site",
+      items: [{ value: "main", label: "Main site" }],
+    })
+    const trigger = root.appendChild(document.createElement("button"))
+    trigger.setAttribute("aria-label", "Site")
+    cleanups.push(bind(site.part("trigger"), trigger), () => site.destroy())
+    const outcome = await agent.act({
+      steps: [{ ref: "Site", action: "setValue", args: ["Annex"] }],
+    })
+    expect(outcome.error?.message).toMatch(
+      /^No item "Annex" in Site \(c\d+\)\. Its items: Main site\. Behind what is closed: More options: Gift wrap\. page 2: Order 2\. page 3: Order 3\. 17 more pages hold more of the same\.$/
+    )
+    expect(visits).toEqual([2, 1, 3, 1])
+    expect(pages.get().page).toBe(1)
+  })
+
+  test("a wrong guess looks through nothing under an open modal", async () => {
+    const agent = createAgent()
+    const { pages, more, root, visits } = await mountOrders()
+    root.setAttribute("inert", "")
+    const outcome = await agent.act({ steps: [check("Order 9")] })
+    expect(outcome.error?.message).not.toContain("Behind what is closed")
+    expect(visits).toEqual([])
     expect(pages.get().page).toBe(1)
     expect(more.get().open).toBe(false)
   })

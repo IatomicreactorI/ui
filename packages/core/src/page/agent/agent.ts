@@ -1928,6 +1928,7 @@ function createAgent(
       if (
         !entry.agent?.reveals ||
         known?.has(entry.ref) ||
+        isInert(parts) ||
         isComponentDisabled(
           instance.get() as Record<string, unknown>,
           parts,
@@ -2109,14 +2110,23 @@ function createAgent(
   async function behind(
     look: () => boolean,
     known?: Set<string>,
-    left = { tries: reach },
+    left = { tries: reach, pages: Infinity },
     trail: string[] = []
   ) {
     const ways: Place[][] = []
     const before = new Set(live().map(({ entry }) => entry.ref))
     const closed = places(known)
+    const paging = new Map<string, number>()
     for (const swaps of [false, true]) {
       for (const place of closed.filter((place) => place.swaps === swaps)) {
+        if (place.paged) {
+          const read = paging.get(place.ref) ?? 0
+          if (read >= left.pages) {
+            unread++
+            continue
+          }
+          paging.set(place.ref, read + 1)
+        }
         if (left.tries-- <= 0 || callerSignal?.aborted) {
           partial = true
           break
@@ -2196,6 +2206,7 @@ function createAgent(
   >()
   let surveyed = false
   let partial = false
+  let unread = 0
   // The component the step running now is on, and whether it's private.
   let stepped: { entry: Entry; secret: boolean } | undefined
   // Text that is one item's value and another item's label takes the value,
@@ -2209,8 +2220,11 @@ function createAgent(
   // steps after it guessed too, and this is what they can name instead.
   async function outline() {
     if (!surveyed) {
-      // A look nobody answers leaves the outline at what it had read.
-      await behind(() => false).catch(() => {})
+      // A look nobody answers leaves the outline at what it had read. It lists
+      // two pages of a list, so it reads no more of them, like from a server.
+      await behind(() => false, undefined, { tries: reach, pages: 2 }).catch(
+        () => {}
+      )
     }
     // A list's later pages hold more of what its first ones show.
     const pages = [...held.keys()].filter((place) => paged.has(place))
@@ -2220,7 +2234,7 @@ function createAgent(
         ([place, labels]) =>
           `${place}: ${labels.slice(0, 8).join(", ")}${labels.length > 8 ? ` and ${labels.length - 8} more` : ""}`
       )
-    const more = pages.length - 2
+    const more = pages.length + unread - 2
     return lines.length
       ? ` Behind what is closed: ${lines.join(". ")}.${more > 0 ? ` ${more} more pages hold more of the same.` : ""}`
       : ""
@@ -3690,6 +3704,7 @@ function createAgent(
       warnings.length = 0
       surveyed = false
       partial = false
+      unread = 0
       stepped = undefined
       try {
         const prior = capture()
