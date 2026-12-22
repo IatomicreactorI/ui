@@ -818,20 +818,24 @@ function position(
     watchedRoots = []
     stopped = true
   }
-  // Asks for a check when the options changed, like a new side rendered while
-  // open or an arrow that bound late, without reading layout when they didn't.
+  // Asks for a check when the options or the anchor changed, like a new side
+  // rendered while open or an arrow that bound late, without reading layout
+  // when they didn't.
   const initial = read()
   let asked = optionsKey(initial)
   let askedArrow = arrowOf(initial)
+  let askedAnchor = anchorOf()
   function follow() {
     const options = read()
     const next = optionsKey(options)
     const arrow = arrowOf(options)
-    if (next === asked && arrow === askedArrow) {
+    const anchor = anchorOf()
+    if (next === asked && arrow === askedArrow && anchor === askedAnchor) {
       return
     }
     asked = next
     askedArrow = arrow
+    askedAnchor = anchor
     wake()
   }
   // Places the popup again now, as its first placement, without animating:
