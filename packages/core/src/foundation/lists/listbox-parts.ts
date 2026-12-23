@@ -359,15 +359,23 @@ function bindFormRoot<State extends FormState, Api extends ListboxApi>(
   { focusOnSelfClick }: { focusOnSelfClick: boolean }
 ) {
   const { selection } = api.internal
+  // A disabled field disables it without the element's own `disabled`, so
+  // the browser would still submit and validate it.
   const unbind = bindInternals(el, {
     value: () => {
+      if (isDisabled(store.get())) {
+        return null
+      }
       const keys = selection.keys()
       return store.get().multiple ? keys : (keys[0] ?? null)
     },
     name: () => store.get().name,
     state: () => JSON.stringify(selection.keys()),
     restore: api.internal.restore,
-    valueMissing: () => store.get().required && selection.keys().length === 0,
+    valueMissing: () =>
+      !isDisabled(store.get()) &&
+      store.get().required &&
+      selection.keys().length === 0,
     message: () => valueMissingMessage("select"),
     anchor: api.internal.controlElement,
     focus: api.focus,

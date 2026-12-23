@@ -42,10 +42,15 @@ function defineAutocompleteElements() {
       kinds: popupKinds,
       // A filter function is a property; the attribute takes the named modes.
       properties: ["filter"],
+      // A disabled <ui-field> around it disables it, as a disabled Field does
+      // in the other frameworks.
       options: (el) => {
         const data = el as AutocompleteElement & { filter?: unknown }
         return {
           items: data.items,
+          ...(el.closest("ui-field")?.hasAttribute("disabled") && {
+            disabled: true,
+          }),
           ...((typeof data.filter === "function" || data.filter === false) && {
             filter: data.filter as never,
           }),
