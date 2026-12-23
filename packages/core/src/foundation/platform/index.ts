@@ -40,6 +40,7 @@ export {
   ariaKeyshortcuts,
   composedClosest,
   composedContains,
+  composedHops,
   formatShortcut,
   hasCommandModifier,
   initialApple,

@@ -2,6 +2,8 @@
 // serves every group, so a handle's hit area can be larger than the handle,
 // and handles of nested groups that meet drag together, one along each axis.
 import { swallowNextClick } from "../../foundation/drag-and-drop/pointer"
+import { findLayer, type Layer } from "../../foundation/platform/layers"
+import { composedHops } from "../../foundation/platform/platform"
 import { pressedScrollbar } from "../../foundation/platform/scrollbar"
 import { writeStyle } from "../../foundation/platform/style"
 
@@ -58,13 +60,16 @@ function releaseHandle(target: HandleTarget) {
 const refreshCursor = (doc: Document) => updateCursor(doc)
 
 // What the press landed on must belong to one of these groups. Anything
-// else above them, like a dialog or a popover, owns the press.
-const owns = (target: HandleTarget, top: Element) =>
-  target.el.contains(top) || target.root()?.contains(top)
+// else above them, like a dialog or a popover, owns the press, even one
+// rendered inside a panel.
+const owns = (target: HandleTarget, top: Element, layer: Layer | undefined) =>
+  (target.el.contains(top) || !!target.root()?.contains(top)) &&
+  (!layer || composedHops(target.el).some((hop) => layer.contains(hop)))
 
 // The handles at a point: the nearest, plus one of the other axis where two meet.
 function hitTest(x: number, y: number, coarse: boolean, top: Element | null) {
-  if (top && !someOwns(top)) {
+  const layer = top ? findLayer(top) : undefined
+  if (top && !someOwns(top, layer)) {
     return []
   }
   const pad = coarse ? hitSize.coarse : hitSize.fine
@@ -86,7 +91,7 @@ function hitTest(x: number, y: number, coarse: boolean, top: Element | null) {
       hits.push({ target, axis, distance: Math.hypot(dx, dy) })
     }
   }
-  if (top && !hits.some(({ target }) => owns(target, top))) {
+  if (top && !hits.some(({ target }) => owns(target, top, layer))) {
     return []
   }
   hits.sort((a, b) => a.distance - b.distance)
@@ -99,9 +104,9 @@ function hitTest(x: number, y: number, coarse: boolean, top: Element | null) {
 }
 
 // Checked before measuring too, so a tap outside every group reads no layout.
-function someOwns(top: Element) {
+function someOwns(top: Element, layer: Layer | undefined) {
   for (const target of targets) {
-    if (owns(target, top)) {
+    if (owns(target, top, layer)) {
       return true
     }
   }
