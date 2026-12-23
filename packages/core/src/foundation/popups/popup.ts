@@ -909,6 +909,7 @@ function createPopupLayer<
     options.onOpenChange?.(false, closed)
     bound?.config.onClose?.()
     const order = layerCount()
+    const opened = layer?.order ?? order
     // Read before the exit, which unbinds content with nothing to animate at once.
     const setting = options.finalFocus?.() ?? "trigger"
     const exiting = [el, ...(shown?.backdrop ? [shown.backdrop] : [])]
@@ -973,7 +974,13 @@ function createPopupLayer<
       // can arrive after them, so a new `finalFocus` is read once they have.
       if (handingOver) {
         queueMicrotask(() => {
-          if (!openedSince(order)) {
+          // A dialog that opened over this one before the close, like a confirm
+          // whose open hid it, keeps the focus it took.
+          const now = activeElement()
+          const above = now && findLayer(now)
+          const covered =
+            !!above && (above.order ?? 0) > opened && !composedContains(el, now)
+          if (!openedSince(order) && !covered) {
             back(options.finalFocus?.() ?? setting)
           }
           handingOver = false
