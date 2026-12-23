@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, lastAction, test } from "../fixtures"
 import { toastFixture, type FixtureToast, toastRole } from "../fixtures/toast"
@@ -814,5 +815,34 @@ test.describe("more pausing and keys", () => {
     await expect(toastNamed(page, "Swipe me")).toBeVisible()
     await dragFromEdge(page, "Swipe me", 0, -80)
     await expect(toastNamed(page, "Swipe me")).toHaveCount(0)
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("the title, an action and the close button share the first line", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <div data-slot="toast" style="width: 22rem">
+        <h2 data-slot="toast-title">Message moved</h2>
+        <p data-slot="toast-description">It is in the archive.</p>
+        <button data-slot="toast-action" data-variant="solid">View order</button>
+        <button data-slot="toast-close" aria-label="Close"></button>
+      </div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const box = (slot: string) =>
+      page
+        .locator(`[data-slot="toast-${slot}"]`)
+        .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect)
+    const title = await box("title")
+    expect((await box("action")).top).toBeLessThan(title.bottom)
+    expect((await box("close")).top).toBeLessThan(title.bottom)
   })
 })
