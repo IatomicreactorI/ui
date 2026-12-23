@@ -3611,6 +3611,13 @@
     transition: filter 0s linear 0.15s;
   }
 
+  /* A tree item's state is also on its label and indicator. The label dims the
+     row once, and the rows nested in the item stay as they are. */
+  [data-slot="tree-item"][data-pending],
+  [data-slot="tree-label"] [data-slot][data-pending] {
+    filter: none;
+  }
+
   /* Touch: inputs at 16px stop iOS from zooming on focus, and small targets get a 44px hit area. */
   @media (pointer: coarse) {
     :is(
