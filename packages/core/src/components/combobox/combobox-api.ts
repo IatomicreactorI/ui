@@ -250,6 +250,20 @@ function comboboxApiBody(
   const inputElement = () => element("input")
   const anchorElement = () => element("chips") ?? element("input")
   const contentElement = () => popup.element() ?? element("content")
+  // An input in the popup searches instead of showing the value, unless a
+  // sheet moved it into its header.
+  const inPopup = (input: HTMLElement | undefined) =>
+    !!input &&
+    !!contentElement()?.contains(input) &&
+    !element("header")?.contains(input)
+  // Placed below an input of its own, the popup would move it and follow it.
+  const placedAgainst = () => {
+    const input = element("input")
+    return (
+      element("chips") ??
+      (inPopup(input) ? (element("trigger") ?? input) : input)
+    )
+  }
   const touchPress = createTouchPress()
   context.onDestroy(touchPress.cancel)
   const editable = () => {
@@ -656,12 +670,7 @@ function comboboxApiBody(
       input.value = store.get().query
     }
     const selected = held().values[0]
-    // An input in the popup searches instead of showing the value, unless a
-    // sheet moved it into its header.
-    const searches =
-      !!input &&
-      !!contentElement()?.contains(input) &&
-      !element("header")?.contains(input)
+    const searches = inPopup(input)
     if (
       !state.multiple &&
       !searches &&
@@ -838,7 +847,7 @@ function comboboxApiBody(
       ownsElement,
       inputElement,
       controlElement: inputElement,
-      anchorElement,
+      anchorElement: placedAgainst,
       filterQuery,
       labelOf: selection.labelOf,
       // Before the items mount, like on the server, the adapter finds the

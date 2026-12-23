@@ -87,3 +87,25 @@ test("deleting the text in an input a sheet moved into its header clears the sel
   expect(view.state.value).toBe(null)
   view.unmount()
 })
+
+test("a popup holding its input is placed against the trigger", async () => {
+  const view = mount(
+    combobox,
+    {},
+    `<root><trigger aria-label="Country"></trigger><content><input aria-label="Search" />${items}</content></root>`
+  )
+  await view.click(view.part("trigger")!)
+  expect(view.api.internal.anchorElement()).toBe(view.part("trigger"))
+  view.unmount()
+})
+
+test("a popup below an input outside it is placed against the input", async () => {
+  const view = mount(
+    combobox,
+    {},
+    `<root><input aria-label="Country" /><trigger aria-label="Show"></trigger><content>${items}</content></root>`
+  )
+  await view.click(view.part("trigger")!)
+  expect(view.api.internal.anchorElement()).toBe(view.part("input"))
+  view.unmount()
+})
