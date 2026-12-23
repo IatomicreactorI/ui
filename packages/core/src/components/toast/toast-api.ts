@@ -701,7 +701,8 @@ function toastRegionApiBody(
           .filter(
             (animation) =>
               "transitionProperty" in animation &&
-              animation.transitionProperty === "height"
+              animation.transitionProperty === "height" &&
+              animation.playState !== "finished"
           ) ?? []
       if (resizing.length) {
         waiting = true
