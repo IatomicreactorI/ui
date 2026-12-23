@@ -1085,6 +1085,39 @@ describe("createTransfer", () => {
     expect(set).toHaveBeenCalledTimes(1)
     expect(instance.get().lists).toEqual({ todo: ["b"], doing: ["c", "a"] })
   })
+
+  test("a pointer drop lands where it points in a list that renders only the items in view", async () => {
+    const todo = Array.from({ length: 10 }, (_, index) => `t${index}`)
+    const instance = board({ id: "k", lists: { todo, doing: ["x"] } })
+    cleanups.push(() => instance.destroy())
+    const { transfer, set } = instance.api
+    const list = rectBox(0, 0, 100, 120)
+    const doing = rectBox(120, 0, 100, 200)
+    cleanups.push(
+      transfer.bindList(list, "todo"),
+      transfer.bindList(doing, "doing"),
+      transfer.bindItem(rectBox(120, 0, 100, 40, doing), "x")
+    )
+    for (const index of [4, 5, 6]) {
+      const top = (index - 4) * 40
+      cleanups.push(
+        transfer.bindItem(rectBox(0, top, 100, 40, list), todo[index])
+      )
+    }
+    document.elementsFromPoint = () => []
+    cleanups.push(
+      () => delete (document as Partial<Document>).elementsFromPoint
+    )
+
+    transfer.pointerdown(pointer("pointerdown", 170, 20), "x")
+    document.dispatchEvent(pointer("pointermove", 160, 20))
+    await frame()
+    document.dispatchEvent(pointer("pointermove", 50, 55))
+    await frame()
+    document.dispatchEvent(pointer("pointerup", 50, 55))
+    expect(set).toHaveBeenCalledTimes(1)
+    expect(instance.get().lists.todo.indexOf("x")).toBe(5)
+  })
 })
 
 describe("createTransfer with a group", () => {

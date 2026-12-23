@@ -407,10 +407,19 @@ function createTransfer<State extends object>(
       const others = (current.lists[list] ?? []).filter(
         (k) => !current.keys.includes(k)
       )
-      const middles = others.map((k) => {
-        const rect = items.get(k)?.getBoundingClientRect()
-        return rect ? rect.top + rect.height / 2 : 0
-      })
+      // In a list that renders only the items in view, an item it leaves out
+      // stands with the next one it renders. Those before the first are passed.
+      const middles = new Array<number>(others.length)
+      let next = Infinity
+      for (let index = others.length - 1; index >= 0; index--) {
+        const rect = items.get(others[index])?.getBoundingClientRect()
+        if (rect) {
+          next = rect.top + rect.height / 2
+        }
+        middles[index] = next
+      }
+      const first = others.findIndex((k) => items.has(k))
+      middles.fill(-Infinity, 0, Math.max(0, first))
       moveTo(list, dropIndex(middles, pointer.y))
     }
     const scroller =
