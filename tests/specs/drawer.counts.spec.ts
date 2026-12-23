@@ -1,6 +1,12 @@
 import { expect, test } from "../fixtures"
 import { budgets } from "../perf/budgets"
-import { countRestyles, report, sizes, waitFrames } from "../perf/init"
+import {
+  countRestyles,
+  report,
+  sizes,
+  waitFrames,
+  waitIdle,
+} from "../perf/init"
 import type { Page } from "@playwright/test"
 
 async function measureOpen(
@@ -24,9 +30,7 @@ async function measureOpen(
   await expect(dialog).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
-  await page.evaluate(
-    () => new Promise((resolve) => requestIdleCallback(resolve))
-  )
+  await waitIdle(page)
   await waitFrames(page, 2)
   const result = await countRestyles(page, async () => {
     await trigger.click()

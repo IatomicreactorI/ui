@@ -107,6 +107,25 @@ async function readCounts(page: Page) {
 // the item count fails at the larger one.
 const sizes = (process.env.PERF_SIZES ?? "10,500").split(",").map(Number)
 
+/**
+ * Waits for the page to be idle. Chromium can leave a page that stopped drawing
+ * without an idle period until its next frame, so frames keep coming until then.
+ */
+async function waitIdle(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let idle = false
+        requestIdleCallback(() => {
+          idle = true
+          resolve()
+        })
+        const frame = () => idle || requestAnimationFrame(frame)
+        requestAnimationFrame(frame)
+      })
+  )
+}
+
 /** Waits for `frames` animation frames in the page, for counting what runs while nothing happens. */
 async function waitFrames(page: Page, frames: number) {
   await page.evaluate(
@@ -237,4 +256,5 @@ export {
   sizes,
   waitFrames,
   watchSettle,
+  waitIdle,
 }

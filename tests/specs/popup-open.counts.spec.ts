@@ -1,6 +1,12 @@
 import { expect, test } from "../fixtures"
 import { budgets } from "../perf/budgets"
-import { countRestyles, report, sizes, waitFrames } from "../perf/init"
+import {
+  countRestyles,
+  report,
+  sizes,
+  waitFrames,
+  waitIdle,
+} from "../perf/init"
 import type { Locator, Page } from "@playwright/test"
 
 // Count gates for opening a modal popup over a large page: how often the
@@ -15,9 +21,7 @@ async function pageRestyles(
   n: number
 ) {
   // Work a popup prepares while the page is idle, ahead of its first open.
-  await page.evaluate(
-    () => new Promise((resolve) => requestIdleCallback(resolve))
-  )
+  await waitIdle(page)
   await waitFrames(page, 2)
   const restyled = await countRestyles(page, async () => {
     await trigger.press("Enter")
