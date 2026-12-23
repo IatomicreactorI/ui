@@ -265,7 +265,7 @@
     cursor: pointer;
     user-select: none;
 
-    &:hover:not([data-disabled]) {
+    &:hover:not([data-disabled], [aria-disabled="true"]:not([data-pending])) {
       background: var(--ui-muted);
     }
 
@@ -274,7 +274,7 @@
       background: var(--ui-primary);
       color: var(--ui-primary-foreground);
 
-      &:hover:not([data-disabled]) {
+      &:hover:not([data-disabled], [aria-disabled="true"]:not([data-pending])) {
         background: color-mix(
           in oklab,
           var(--ui-primary) 85%,
@@ -296,7 +296,7 @@
       );
       color: var(--ui-destructive);
 
-      &:hover:not([data-disabled]) {
+      &:hover:not([data-disabled], [aria-disabled="true"]:not([data-pending])) {
         background: color-mix(
           in oklab,
           var(--ui-destructive) 14%,
@@ -305,7 +305,9 @@
       }
     }
 
-    &[data-disabled] {
+    /* A trigger whose tooltip says why it's unavailable is aria-disabled instead.
+       A pending button is too, and dims on its own after a delay. */
+    &:is([data-disabled], [aria-disabled="true"]:not([data-pending])) {
       opacity: 0.5;
       cursor: not-allowed;
     }
