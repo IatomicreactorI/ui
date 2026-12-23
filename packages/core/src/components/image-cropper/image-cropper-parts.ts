@@ -133,7 +133,8 @@ function imageCropperSlots(slot: SlotFactory<State, ImageCropperApi>) {
           position: "relative",
           overflow: "hidden",
           "user-select": "none",
-          "touch-action": state.mode === "frame" ? "none" : undefined,
+          "touch-action":
+            state.mode === "frame" && !isInert(state) ? "none" : undefined,
           cursor:
             state.mode === "frame" && !isInert(state) ? "move" : undefined,
         }),
@@ -232,7 +233,8 @@ function imageCropperSlots(slot: SlotFactory<State, ImageCropperApi>) {
         ...dataAttrs(state),
         style: css({
           position: "absolute",
-          "touch-action": state.mode === "box" ? "none" : undefined,
+          "touch-action":
+            state.mode === "box" && !isInert(state) ? "none" : undefined,
           cursor: state.mode === "box" && !isInert(state) ? "move" : undefined,
         }),
       }),
@@ -290,7 +292,7 @@ function imageCropperSlots(slot: SlotFactory<State, ImageCropperApi>) {
         style: css({
           position: "absolute",
           cursor: isInert(state) ? undefined : resizeCursors[props.position],
-          "touch-action": "none",
+          "touch-action": isInert(state) ? undefined : "none",
         }),
       }),
       live: live((state, { props }) => {
