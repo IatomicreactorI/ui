@@ -3025,6 +3025,11 @@
     &:is([aria-current="page"], [data-current]) {
       border-color: var(--ui-input);
       background: var(--ui-background);
+      color: var(--ui-foreground);
+
+      &:hover:not([data-disabled]) {
+        background: var(--ui-muted);
+      }
     }
   }
 

@@ -34,6 +34,33 @@ test("the first page is current to start with, or the default page", async ({
   expect(await range(page)).toBe("1 … 4 5 6 … 10")
 })
 
+test("the current page reads in a solid link", async ({ page, framework }) => {
+  test.skip(framework !== "web", "Plain markup, the same in every framework.")
+  await page.setContent(`
+    <ul data-slot="pagination-list">
+      <li><button data-slot="pagination-link" data-variant="solid" aria-current="page">2</button></li>
+      <li><button data-slot="pagination-link" id="plain" aria-current="page">2</button></li>
+    </ul>
+  `)
+  await page.addStyleTag({
+    path: fileURLToPath(
+      new URL("../../packages/core/src/web.css", import.meta.url)
+    ),
+  })
+  const colors = (selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.color, style.backgroundColor]
+    })
+  const [color, background] = await colors('[data-variant="solid"]')
+  expect(color).not.toBe(background)
+  expect([color, background]).toEqual(await colors("#plain"))
+  await page.locator('[data-variant="solid"]').hover()
+  const hovered = await colors('[data-variant="solid"]')
+  await page.locator("#plain").hover()
+  expect(hovered).toEqual(await colors("#plain"))
+})
+
 test("pressing a page goes there", async ({ page, open }) => {
   await open("pagination")
   await part(page, 5).click()
