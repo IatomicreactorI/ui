@@ -180,7 +180,7 @@ function sheetAt(target: EventTarget | null) {
 }
 
 // Where the browser has a top layer, a popup opened from inside a sheet is
-// rendered in it, and focus inside it is that popup's to show.
+// rendered in it, and focus and presses inside it are that popup's.
 function inNestedLayer(field: Element, sheet: Element) {
   const layer = field.closest("[popover]")
   return !!layer && layer !== sheet && sheet.contains(layer)
@@ -344,7 +344,9 @@ function attachSheet(el: HTMLElement, input: SheetOptions) {
     size: () => size,
     closedExtent: () => closedExtentFor(side),
     reducedMotion: () => !!reducedMotion?.matches,
-    owns: (target: EventTarget | null) => sheetAt(target) === el,
+    owns: (target: EventTarget | null) =>
+      sheetAt(target) === el &&
+      !(target instanceof Element && inNestedLayer(target, el)),
     canMouseDrag: options.canMouseDrag,
     onSnap: (id: string, reason: SheetSnapReason, event?: Event) => {
       const value = valueOf(id)

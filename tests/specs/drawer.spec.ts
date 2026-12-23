@@ -321,6 +321,30 @@ test.describe("sheet", () => {
     expect((await sheetRect(page)).top).toBe(top)
   })
 
+  test("a drag inside a popup opened from it leaves it where it is", async ({
+    page,
+    open,
+    framework,
+  }) => {
+    test.skip(
+      framework !== "web",
+      "Core's sheet code, the same in every framework."
+    )
+    await open("drawer")
+    await openDrawer(page)
+    const top = (await sheetRect(page)).top
+    await drawerDialog(page).evaluate((el) => {
+      const popup = el.appendChild(document.createElement("h2"))
+      popup.textContent = "Notes"
+      popup.popover = "manual"
+      popup.showPopover()
+    })
+    await pointerDrag(page, { from: "Notes", dy: 200, steps: 10, interval: 30 })
+    await waitForRest(page)
+    await expect(drawerDialog(page)).toBeVisible()
+    expect((await sheetRect(page)).top).toBe(top)
+  })
+
   for (const side of ["top", "left", "right"] as const) {
     test(`with side="${side}" it rests against the ${side} edge`, async ({
       page,
