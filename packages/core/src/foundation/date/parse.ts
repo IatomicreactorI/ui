@@ -166,7 +166,7 @@ function parseDate(
     const month = monthFromName(token, locale)
     if (month !== undefined && namedMonth === undefined) {
       namedMonth = month
-    } else if (!isPatternWord(token, locale)) {
+    } else if (!patternWordsOnly(token, locale)) {
       return undefined
     }
   }
@@ -206,16 +206,26 @@ function parseDate(
     }
   } else if (numbers.length === 2 || numbers.length === 3) {
     // Zulu writes "2026-10-16" in numbers but "10/16/26" short, so a date
-    // typed with the short date's separator reads in the short date's order.
+    // typed with another separator reads in the short date's order first.
     const short = shortPattern(locale)
     const typed = normalized.match(/\d(\D+)\d/)?.[1]?.trim()
-    const all =
-      typed === short.separator && short.separator !== separator.trim()
-        ? short.fields
-        : fields
-    const order =
-      numbers.length === 3 ? all : all.filter((field) => field !== "year")
-    order.forEach((field, index) => (values[field] = numbers[index]))
+    const orders =
+      short.separator === separator.trim() || typed === separator.trim()
+        ? [fields]
+        : typed === short.separator
+          ? [short.fields]
+          : [short.fields, fields]
+    for (const all of orders) {
+      const order =
+        numbers.length === 3 ? all : all.filter((field) => field !== "year")
+      const typedValues: Partial<Record<DateField, string>> = {}
+      order.forEach((field, index) => (typedValues[field] = numbers[index]))
+      const date = dateOf(typedValues, locale, referenceYear, era)
+      if (date) {
+        return date
+      }
+    }
+    return undefined
   } else {
     return undefined
   }
@@ -260,7 +270,10 @@ const eraStyles: Intl.DateTimeFormatOptions[] = [
 ]
 
 // A locale's eras, and the words it writes an era's first year with, like Japanese "元".
-const eraLists = new Map<string, { named: Era[]; first: string[] }>()
+const eraLists = new Map<
+  string,
+  { named: Era[]; first: string[]; marks: string[] }
+>()
 
 function eras(locale: string | undefined) {
   const key = locale ?? ""
@@ -273,11 +286,12 @@ function eras(locale: string | undefined) {
 
 function readEras(locale: string | undefined) {
   if (!eraNamesOf("2026-10-16", locale).length) {
-    return { named: [], first: [] }
+    return { named: [], first: [], marks: [] }
   }
   const offsets = new Map<string, number>()
   const counting = new Set<string>()
   const first = new Set<string>()
+  const lowest = new Map<string, number>()
   for (let year = 1868; year <= 2100; year++) {
     for (const style of eraStyles) {
       const parts = dateFormatter(locale, style).formatToParts(
@@ -296,6 +310,9 @@ function readEras(locale: string | undefined) {
         first.add(written.value.toLocaleLowerCase(locale))
         continue
       }
+      if (style.dateStyle === "long") {
+        lowest.set(era, Math.min(lowest.get(era) ?? Infinity, year - offset))
+      }
       // An era that counts down, like "民國前", has no one offset.
       if (offsets.has(era) && offsets.get(era) !== offset) {
         counting.add(era)
@@ -306,7 +323,11 @@ function readEras(locale: string | undefined) {
   const named = [...offsets]
     .filter(([name]) => !counting.has(name))
     .sort(([a], [b]) => b.length - a.length)
-  return { named, first: [...first] }
+  // An era whose years never drop below 100, like Buddhist "BE", only marks
+  // the calendar, so a short date's two digits are a cut year. ROC's "Minguo"
+  // starts at 1, so there "14" could be either and the date stays unread.
+  const marks = [...counting].filter((era) => lowest.get(era)! >= 100)
+  return { named, first: [...first], marks }
 }
 
 function eraNamesOf(date: ISODate, locale: string | undefined) {
@@ -471,17 +492,24 @@ function monthFromName(word: string, locale: string | undefined) {
 function monthLookup(locale: string | undefined) {
   const lookup = new Map<string, number>()
   const add = (name: string, month: number) =>
-    lookup.set(name.toLocaleLowerCase(locale).replace(/\.$/, ""), month)
+    lookup.set(trimName(name, locale), month)
   for (const width of ["long", "short"] as const) {
     monthNames(locale, width).forEach((name, index) => add(name, index + 1))
-    // Inside a date, some languages use another form: "16 января", not "январь".
-    const inDate = dateFormatter(locale, { day: "numeric", month: width })
-    for (let index = 0; index < 12; index++) {
-      const name = inDate
-        .formatToParts(Date.UTC(2026, index, 16))
-        .find((part) => part.type === "month")
-      if (name) {
-        add(name.value, index + 1)
+    // Inside a date, some languages use another form: "16 января", not
+    // "январь", and Persian marks it only beside a year.
+    for (const year of [undefined, "numeric"] as const) {
+      const inDate = dateFormatter(locale, {
+        day: "numeric",
+        month: width,
+        year,
+      })
+      for (let index = 0; index < 12; index++) {
+        const name = inDate
+          .formatToParts(Date.UTC(2026, index, 16))
+          .find((part) => part.type === "month")
+        if (name) {
+          add(name.value, index + 1)
+        }
       }
     }
   }
@@ -517,7 +545,13 @@ function isPatternWord(word: string, locale: string | undefined) {
       for (const part of dateFormatter(locale, options).formatToParts(
         Date.UTC(2026, 9, 16)
       )) {
-        if (part.type === "literal") {
+        if (
+          part.type === "literal" ||
+          (part.type === "era" &&
+            eras(locale).marks.includes(
+              part.value.replace(directionMarks, "").toLocaleLowerCase(locale)
+            ))
+        ) {
           for (const literal of part.value
             .toLocaleLowerCase(locale)
             .match(/[\p{L}\p{M}]+/gu) ?? []) {
@@ -528,13 +562,45 @@ function isPatternWord(word: string, locale: string | undefined) {
     }
     for (const width of ["long", "short"] as const) {
       for (const name of weekdayNames(locale, width)) {
-        words.add(name.toLocaleLowerCase(locale).replace(/\.$/, ""))
+        // Each word of a name, like Portuguese "sexta-feira".
+        for (const piece of trimName(name, locale).match(/[\p{L}\p{M}]+/gu) ??
+          []) {
+          words.add(piece)
+        }
       }
     }
     patternWords.set(key, words)
   }
   return words.has(word)
 }
+
+// Whether a word is pattern words written together, as scripts without spaces
+// do, like Japanese "日金曜日" for the day's mark and the weekday.
+function patternWordsOnly(word: string, locale: string | undefined) {
+  if (isPatternWord(word, locale)) {
+    return true
+  }
+  if (
+    !/^[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]+$/u.test(word)
+  ) {
+    return false
+  }
+  const ends = new Set([0])
+  for (let end = 1; end <= word.length; end++) {
+    for (const start of ends) {
+      if (isPatternWord(word.slice(start, end), locale)) {
+        ends.add(end)
+        break
+      }
+    }
+  }
+  return ends.has(word.length)
+}
+
+// A month or weekday name as typed text is matched: lowercase, without a
+// closing mark like the period of "Okt." or the geresh of Hebrew "אוק׳".
+const trimName = (name: string, locale: string | undefined) =>
+  name.toLocaleLowerCase(locale).replace(/[^\p{L}\p{M}\p{N}]+$/u, "")
 
 const digitMaps = new Map<string, Map<string, string>>()
 
