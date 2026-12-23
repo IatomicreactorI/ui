@@ -528,6 +528,30 @@ describe("date input", () => {
     expect(instance.get().value).toBe("2026-12-25")
   })
 
+  test("pasting a time as the locale writes it sets it", () => {
+    for (const [locale, text, value] of [
+      ["en-US", "7:05 PM", "19:05"],
+      ["en-US", "07:05 pm", "19:05"],
+      ["en-US", "7:05\u202fPM", "19:05"],
+      ["en-US", "12:30 AM", "00:30"],
+      ["en-US", "7:05", "07:05"],
+      ["zh-CN", "下午7:05", "19:05"],
+      ["gd", "7:05 PM", "19:05"],
+      ["gd", "7:05 f", "19:05"],
+    ]) {
+      const { segment, instance } = mount(timeInput, { locale })
+      const event = new Event("paste", {
+        bubbles: true,
+        cancelable: true,
+      }) as ClipboardEvent
+      Object.defineProperty(event, "clipboardData", {
+        value: { getData: () => text },
+      })
+      segment("hour").dispatchEvent(event)
+      expect(instance.get().value).toBe(value)
+    }
+  })
+
   test("February 29 stays while its leap year is typed", () => {
     for (const [locale, first, digits, value] of [
       ["en-US", "month", "02292028", "2028-02-29"],

@@ -10,6 +10,7 @@ import {
   hourCycleOf,
   normalizeValue,
   pageStepOf,
+  parseTime,
   segmentsOf,
   stepField,
   stepToEnd,
@@ -488,10 +489,13 @@ function dateInputApiBody(
     }
     const state = store.get()
     let value = normalizeValue(text, format())
-    if (value === null && state.kind === "date") {
-      const date = parseDate(text, localeOf(state))
-      if (date) {
-        value = normalizeValue(date, format())
+    if (value === null) {
+      const parsed =
+        state.kind === "date"
+          ? parseDate(text, localeOf(state))
+          : parseTime(text, localeOf(state))
+      if (parsed) {
+        value = normalizeValue(parsed, format())
       }
     }
     if (value !== null) {
