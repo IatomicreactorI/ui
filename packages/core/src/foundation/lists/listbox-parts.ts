@@ -257,7 +257,8 @@ const groupLabelledBy = (state: GroupLabelsState, id: string, group: string) =>
 type GroupLabelsState = { groupLabels: readonly string[] }
 
 // A listbox may only hold options and groups, so separators are hidden from
-// assistive technology. Composed separators hide while the list is filtered.
+// assistive technology. Composed separators don't know what they sit between,
+// so they all hide while filtering hides a group or an item outside one.
 function optionSeparatorPart<
   State extends OptionListState,
   Api extends OptionListApi,
@@ -266,7 +267,8 @@ function optionSeparatorPart<
     role: "none",
     attrs: (state, { api }) => ({
       "aria-hidden": "true",
-      hidden: api.internal.filterQuery() && !state.items ? "" : undefined,
+      hidden:
+        !state.items && api.internal.listbox.hidesGroup() ? "" : undefined,
     }),
   } satisfies SlotDefinition<State, Api, BaseSlotProps, {}> &
     RoleFields<State, Api, BaseSlotProps>
