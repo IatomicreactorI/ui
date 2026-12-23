@@ -79,6 +79,31 @@ describe("bindHold", () => {
     expect(onClick).not.toHaveBeenCalled()
   })
 
+  test("a held touch press doesn't click when the click comes a task after the release, and a tap after it does", () => {
+    const { el, onClick } = setup()
+    el.dispatchEvent(pointer("pointerdown"))
+    vi.advanceTimersByTime(500)
+    el.dispatchEvent(pointer("pointerup"))
+    vi.advanceTimersByTime(40)
+    el.click()
+    expect(onClick).not.toHaveBeenCalled()
+    el.dispatchEvent(pointer("pointerdown"))
+    vi.advanceTimersByTime(100)
+    el.dispatchEvent(pointer("pointerup"))
+    el.click()
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  test("a held mouse press lets a click a task after its release through", () => {
+    const { el, onClick } = setup()
+    el.dispatchEvent(pointer("pointerdown", { pointerType: "mouse" }))
+    vi.advanceTimersByTime(500)
+    el.dispatchEvent(pointer("pointerup", { pointerType: "mouse" }))
+    vi.advanceTimersByTime(1)
+    el.click()
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
   test("repeats while held, and stops repeating when onHold returns false", () => {
     const { el, onHold } = setup({
       delay: 400,

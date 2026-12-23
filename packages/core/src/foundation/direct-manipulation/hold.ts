@@ -173,7 +173,13 @@ function bindHold(el: HTMLElement, options: BindHoldOptions = {}) {
       event.type !== "pointercancel"
     ) {
       const released = event.type === "pointerup"
-      swallowNextClick(doc, !released, released ? undefined : pointerId)
+      swallowNextClick(
+        doc,
+        !released,
+        released ? undefined : pointerId,
+        [],
+        input
+      )
     }
     if (key !== undefined && canceled && doc.activeElement === el) {
       swallowKey(key)

@@ -423,6 +423,10 @@ function requestLock(el: HTMLElement) {
   } catch {}
 }
 
+// Safari on iOS sends a touch's click a task after its release, a few
+// milliseconds later or more on a busy page.
+const clickWait = (pointerType?: string) => (pointerType === "touch" ? 300 : 0)
+
 // Swallows the click a drag's release sends, unless it lands on `spared`.
 // Call it in the release's task, or on the press with `untilRelease`. It
 // stops after that task, or at the next press, so a later click goes through.
@@ -430,7 +434,8 @@ function swallowNextClick(
   doc: Document,
   untilRelease = false,
   pointerId?: number,
-  spared: Element[] = []
+  spared: Element[] = [],
+  pointerType?: string
 ) {
   const view = doc.defaultView ?? window
   // With `pointerId`, another pointer's press, release or click, like a second finger's, leaves it armed.
@@ -457,12 +462,14 @@ function swallowNextClick(
     doc.removeEventListener("pointercancel", release, true)
   }
   const press = (event: Event) => ours(event) && forget()
-  const release = (event: Event) => ours(event) && view.setTimeout(forget)
+  const release = (event: Event) =>
+    ours(event) &&
+    view.setTimeout(forget, clickWait((event as PointerEvent).pointerType))
   doc.addEventListener("click", swallow, true)
   doc.addEventListener("auxclick", swallow, true)
   doc.addEventListener("pointerdown", press, true)
   if (!untilRelease) {
-    return view.setTimeout(forget)
+    return view.setTimeout(forget, clickWait(pointerType))
   }
   doc.addEventListener("pointerup", release, true)
   doc.addEventListener("pointercancel", release, true)
