@@ -543,4 +543,29 @@ test.describe("web.css", () => {
       expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(2)
     })
   }
+
+  test("a day the calendar doesn't show keeps its column in a week that isn't a table row", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+    await page.setContent(`<!doctype html>
+      <div data-slot="calendar-grid">
+        <div data-slot="calendar-weekdays">
+          ${weekdays.map((name) => `<span data-slot="calendar-weekday">${name}</span>`).join("")}
+        </div>
+        <div data-slot="calendar-week">
+          ${'<span role="gridcell"></span>'.repeat(4)}
+          <button data-slot="calendar-day">1</button>
+        </div>
+      </div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const left = (selector: string) =>
+      page.locator(selector).evaluate((el) => el.getBoundingClientRect().left)
+    expect(await left('[data-slot="calendar-day"]')).toBe(
+      await left('[data-slot="calendar-weekday"]:nth-child(5)')
+    )
+  })
 })

@@ -2462,6 +2462,11 @@
     display: flex;
   }
 
+  /* A day the calendar doesn't show is an empty cell that keeps its column. */
+  [data-slot="calendar-week"]:not(tr) > [role="gridcell"]:not([data-slot]) {
+    width: calc(var(--ui-spacing) * 8.5);
+  }
+
   :is([data-slot="calendar-weekday"], [data-slot="calendar-day"]) {
     display: inline-flex;
     align-items: center;
