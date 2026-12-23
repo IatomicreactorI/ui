@@ -627,6 +627,53 @@ describe("keyboard", () => {
   })
 })
 
+describe("disabled", () => {
+  test("a disabled item's link label opens nothing, by click or by Enter", () => {
+    const instance = tree({ id: "t", mode: "none" }) as ReturnType<
+      typeof tree
+    > &
+      PrimitiveInstance
+    const root = document.createElement("div")
+    const item = document.createElement("div")
+    const label = document.createElement("a")
+    label.href = "#opened"
+    item.append(label)
+    root.append(item)
+    document.body.append(root)
+    const parts: [Parameters<typeof attrs>[0], HTMLElement][] = [
+      [instance.part("root", {}), root],
+      [
+        instance.part("item", {
+          value: "billing",
+          parent: null,
+          disabled: true,
+        }),
+        item,
+      ],
+      [instance.part("label", { value: "billing" }), label],
+    ]
+    for (const [part, el] of parts) {
+      applyAttrs(el, attrs(part))
+      cleanups.push(bind(part, el))
+    }
+    const opened: boolean[] = []
+    const listen = (event: Event) => opened.push(!event.defaultPrevented)
+    document.addEventListener("click", listen)
+    cleanups.push(() => document.removeEventListener("click", listen))
+
+    label.click()
+    item.focus()
+    item.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      })
+    )
+    expect(opened).toEqual([false])
+  })
+})
+
 describe("checkboxes", () => {
   test("a branch shows mixed while only some of it is checked", () => {
     const instance = tree({

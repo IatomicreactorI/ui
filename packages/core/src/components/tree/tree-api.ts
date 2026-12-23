@@ -850,7 +850,14 @@ function treeApiBody(
     if (state.active !== key) {
       roving.remember(key)
     }
-    if (isDisabled(state, key) || state.pending.includes(key)) {
+    if (isDisabled(state, key)) {
+      const label = context.element("label", key)
+      if (label?.matches("a[href]") && label.contains(event?.target as Node)) {
+        event?.preventDefault()
+      }
+      return
+    }
+    if (state.pending.includes(key)) {
       return
     }
     const mouse = event as MouseEvent | undefined
@@ -989,7 +996,7 @@ function treeApiBody(
     } else if (event.key === "Enter" && !mod && !event.altKey) {
       // A link label navigates, and its click presses the item.
       const label = context.element("label", key)
-      if (label?.matches("a[href]")) {
+      if (label?.matches("a[href]") && !disabled) {
         label.click()
       } else {
         press(key, el, event)
