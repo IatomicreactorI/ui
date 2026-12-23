@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, lastAction, test } from "../fixtures"
 import { overflowAroundScrollArea } from "./forms.helpers"
@@ -549,4 +550,37 @@ test("the editor says it offers suggestions from mount, before focus", async ({
   await open("token-input")
   await expect(editor(page)).toHaveAttribute("aria-autocomplete", "list")
   await expect(editor(page)).toHaveAttribute("aria-haspopup", "listbox")
+})
+
+test("on a touch screen each remove button's hit area stays around it", async ({
+  browser,
+  framework,
+}) => {
+  test.skip(framework !== "web", "Plain markup, the same in every framework.")
+  const context = await browser.newContext({ hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await page.setContent(`
+    <div data-slot="token-input-editor" contenteditable="true" style="width: 320px">
+      Send the export to
+      <span data-slot="token-input-token">Hollis Grant<span data-slot="token-input-token-remove" id="first"></span></span>
+      and
+      <span data-slot="token-input-token">Kofi Mensah<span data-slot="token-input-token-remove" id="last"></span></span>
+      today
+    </div>
+  `)
+  await page.addStyleTag({
+    path: fileURLToPath(
+      new URL("../../packages/core/src/web.css", import.meta.url)
+    ),
+  })
+  const hit = (x: number, y: number) =>
+    page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id ?? "", [x, y])
+  const box = (selector: string) => page.locator(selector).boundingBox()
+  const field = (await box("[data-slot='token-input-editor']"))!
+  expect(await hit(field.x + 4, field.y + field.height / 2)).toBe("")
+  const first = (await box("#first"))!
+  expect(await hit(first.x + first.width / 2, first.y + first.height / 2)).toBe(
+    "first"
+  )
+  await context.close()
 })

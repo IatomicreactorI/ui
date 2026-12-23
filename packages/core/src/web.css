@@ -3575,6 +3575,7 @@
       button[data-slot],
       [data-slot="navigation-menu-link"],
       [data-slot="segmented-control-item"],
+      [data-slot="token-input-token-remove"],
       :is(label, [data-slot="label"]):has(
         > :is([data-slot="checkbox"], [data-slot="radio"], [data-slot="switch"])
       ),
