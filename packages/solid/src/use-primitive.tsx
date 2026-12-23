@@ -190,6 +190,7 @@ type Tracked = {
   present: (part: Part, from: () => unknown) => boolean
   state: (key: string) => unknown
   follow: (part: Part, from: () => unknown) => void
+  forget: (from: () => unknown) => void
   onRebind: (rebind: (part: Part) => void) => () => void
   dispose: () => void
 }
@@ -357,7 +358,13 @@ function createTracker(instance: ReturnType<Primitive>, owner: Owner | null) {
     const release = claim(current, props)
     if (getOwner()) {
       onCleanup(() => {
-        if (!release() || entries.get(part) !== current) {
+        const last = release()
+        // A scope that hands the part to another, like a row a list moves,
+        // takes its answer with it, or the answer keeps the scope alive.
+        if (current.props !== props && !current.others?.includes(props)) {
+          current.forget(props)
+        }
+        if (!last || entries.get(part) !== current) {
           return
         }
         current.dispose()
@@ -525,6 +532,9 @@ function createTracked(
       return stateReader(key)
     },
     follow,
+    forget(from) {
+      answers?.delete(from)
+    },
     onRebind(rebind) {
       ;(rebinds ??= new Set()).add(rebind)
       return () => rebinds?.delete(rebind)
