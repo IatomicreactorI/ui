@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Locator, Page } from "@playwright/test"
 import {
   entered,
@@ -755,5 +756,34 @@ test.describe("nested", () => {
     await expect(page).toHaveURL(/#courses$/)
     await expect(link(page, "Courses")).toBeHidden()
     await expect(link(page, "Blog")).toBeHidden()
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("a disabled trigger looks disabled and doesn't fill on hover", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <button data-slot="navigation-menu-trigger" id="off" disabled data-disabled>Orders</button>
+      <button data-slot="navigation-menu-trigger" id="on">Blog</button>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const off = page.locator("#off")
+    const box = (await off.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(off).toHaveCSS("opacity", "0.5")
+    await expect(off).toHaveCSS("cursor", "not-allowed")
+    await expect(off).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await page.locator("#on").hover()
+    await expect(page.locator("#on")).not.toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)"
+    )
   })
 })

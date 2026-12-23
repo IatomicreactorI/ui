@@ -1295,12 +1295,17 @@
     white-space: nowrap;
     cursor: pointer;
 
-    &:is(:hover, [data-open], [data-current]) {
+    &:is(:hover:not([data-disabled]), [data-open], [data-current]) {
       background: var(--ui-muted);
     }
 
     &[data-current] {
       box-shadow: inset 0 -2px var(--ui-ring);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 
