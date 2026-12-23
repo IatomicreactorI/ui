@@ -357,6 +357,10 @@
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
 
+    &[data-orientation="vertical"] {
+      flex-direction: column;
+    }
+
     & [data-slot="menu-trigger"] {
       height: calc(var(--ui-spacing) * 7);
       padding-inline: calc(var(--ui-spacing) * 2.5);

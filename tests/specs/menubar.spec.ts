@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import {
   expect,
   expectFocus,
@@ -280,5 +281,31 @@ test.describe("vertical", () => {
     const menu = await menuNamed(page, "Edit").boundingBox()
     const button = await trigger(page, "Edit").boundingBox()
     expect(menu!.x).toBeGreaterThanOrEqual(button!.x + button!.width - 1)
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("a vertical menubar stands its triggers in a column", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <div data-slot="menubar" data-orientation="vertical">
+        <button data-slot="menu-trigger">Inbox</button>
+        <button data-slot="menu-trigger">Drafts</button>
+      </div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const [inbox, drafts] = await page
+      .locator('[data-slot="menu-trigger"]')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))
+    expect(drafts.top).toBeGreaterThanOrEqual(inbox.bottom)
+    expect(drafts.left).toBe(inbox.left)
+    expect(drafts.width).toBe(inbox.width)
   })
 })
