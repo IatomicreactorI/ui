@@ -657,6 +657,22 @@ describe("datePicker", () => {
   })
 })
 
+test("Clear marks itself disabled in a disabled or read-only picker", () => {
+  for (const locked of [{ disabled: true }, { readOnly: true }]) {
+    const instance = datePicker({
+      id: "due",
+      defaultValue: "2026-10-16",
+      ...locked,
+    })
+    expect(attrs(instance.part("clear", {}), {})).toMatchObject({
+      disabled: "",
+      "data-disabled": "",
+    })
+  }
+  const open = datePicker({ id: "due", defaultValue: "2026-10-16" })
+  expect(attrs(open.part("clear", {}), {})["data-disabled"]).toBeUndefined()
+})
+
 test("a field a framework rendered before its root read the page's language keeps its date", () => {
   const instance = datePicker({ id: "due", defaultValue: "2026-10-16" })
   const root = document.body.appendChild(document.createElement("div"))

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, lastAction, test } from "../fixtures"
 
@@ -228,5 +229,31 @@ test.describe("gamut", () => {
         }
       })
     expect(pixels).toEqual({ gray: 255, vivid: 0 })
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("an eye dropper the browser can't run looks disabled", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <button data-slot="color-picker-eye-dropper" disabled data-unsupported aria-label="Pick a color"></button>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const dropper = page.locator('[data-slot="color-picker-eye-dropper"]')
+    const background = () =>
+      dropper.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const resting = await background()
+    const box = (await dropper.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(dropper).toHaveCSS("opacity", "0.5")
+    await expect(dropper).toHaveCSS("cursor", "not-allowed")
+    expect(await background()).toBe(resting)
   })
 })

@@ -381,6 +381,7 @@ const datePickerSlots = (slot: SlotFactory<State, DatePickerApi>) => ({
     attrs: (state) => ({
       type: "button",
       disabled: isDisabled(state) || state.readOnly ? "" : undefined,
+      "data-disabled": isDisabled(state) || state.readOnly ? "" : undefined,
       "data-empty":
         state.value === null && state.anchor === null ? "" : undefined,
     }),

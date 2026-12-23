@@ -1810,11 +1810,12 @@
     cursor: pointer;
     user-select: none;
 
-    &:hover:not([data-disabled]) {
+    &:hover:not([data-disabled], [data-unsupported]) {
       background: var(--ui-muted);
     }
 
-    &[data-disabled] {
+    /* An eye dropper the browser can't run is disabled too. */
+    &:is([data-disabled], [data-unsupported]) {
       opacity: 0.5;
       cursor: not-allowed;
     }
@@ -1824,7 +1825,7 @@
       background: var(--ui-primary);
       color: var(--ui-primary-foreground);
 
-      &:hover:not([data-disabled]) {
+      &:hover:not([data-disabled], [data-unsupported]) {
         background: color-mix(
           in oklab,
           var(--ui-primary) 85%,
