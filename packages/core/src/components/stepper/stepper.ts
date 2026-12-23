@@ -14,7 +14,7 @@ import type {
   ChangeOptions,
 } from "../../foundation/kernel/details"
 import { createChange } from "../../foundation/kernel/input-source"
-import { onProps } from "../../foundation/kernel/part"
+import { held, onProps } from "../../foundation/kernel/part"
 import { definePrimitive } from "../../foundation/kernel/primitive"
 import type {
   Named,
@@ -287,24 +287,47 @@ function stepperApiBody(
   const controlled = () => options().value !== undefined
   const latestState = () => ({ ...store.get(), value: change.latest("value") })
 
+  // The steps rendered before the page holds one, with their props. A render
+  // that yields, like a hydration, drops the steps it made before the pause.
+  let rendered: Map<string, Partial<StepperItemProps>> | undefined = new Map()
+
   const itemProps = (key: string) =>
-    props<Partial<StepperItemProps>>("item", key)
+    props<Partial<StepperItemProps>>("item", key) ?? rendered?.get(key)
   const disabled = (key: string) => !!itemProps(key)?.disabled
 
   // Before triggers bind, like on a server, the steps rendered so far stand
-  // in for the order, as parts render in document order. They outlast the
-  // parts a hydration that yields drops before they commit.
-  const rendered: string[] = []
+  // in for the order. Parts render in document order, so a step rendering
+  // before the current one has rendered comes before it.
   function order(state: State) {
     if (state.order.length) {
       return state.order
     }
-    for (const part of context.parts()) {
-      if (part.slot === "item" && !rendered.includes(part.key)) {
-        rendered.push(part.key)
-      }
+    const items = [...context.parts()].filter((part) => part.slot === "item")
+    if (rendered && items.some(held)) {
+      onPage()
     }
-    return rendered
+    if (!rendered) {
+      return items.map((part) => part.key)
+    }
+    for (const part of items) {
+      rendered.set(part.key, part.props)
+    }
+    return [...rendered.keys()]
+  }
+
+  // From the first step the page holds, its steps are the order. A step that
+  // a render made and threw away may have set a status, so they render again.
+  function onPage() {
+    const before = rendered
+    rendered = undefined
+    if (before) {
+      queueMicrotask(() => {
+        const keys = order(store.get())
+        if ([...before.keys()].some((key) => !keys.includes(key))) {
+          store.set({ marks: store.get().marks + 1 })
+        }
+      })
+    }
   }
 
   // The step before one that left the page, current until the value moves,
@@ -405,7 +428,6 @@ function stepperApiBody(
           after.find((key) => !disabled(key)) ??
           null
       }
-      rendered.length = 0
       store.set({ order: after })
       if (at !== -1 && !after.includes(value!) && !controlled()) {
         change("value", standIn, { reason: "item-removed" })
@@ -470,6 +492,7 @@ function stepperApiBody(
       // step, with no event.
       place: (value: string | null) => store.set({ value }),
       status,
+      onPage,
       current: () => currentOf(store.get()),
       reachable,
       canStep: (state: State, by: 1 | -1) => stepFrom(state, by) !== null,
@@ -577,6 +600,7 @@ const stepperPrimitive = /* @__PURE__ */ definePrimitive({
       // Parts that render on their own, like Solid's, hear another step's
       // `completed` or `disabled` only through the store.
       bind(el, part) {
+        part.api.internal.onPage()
         const mark = () => `${!!part.props.completed}${!!part.props.disabled}`
         let last = mark()
         return onProps(part, () => {
