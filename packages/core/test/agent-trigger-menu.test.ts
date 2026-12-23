@@ -12,6 +12,13 @@ afterEach(() => {
   document.body.innerHTML = ""
 })
 
+// An agent reads a suggestion's marks from the element that renders it.
+function renderItem(instance: ReturnType<typeof triggerMenu>, value: string) {
+  const el = document.body.appendChild(document.createElement("div"))
+  el.textContent = value
+  cleanups.push(bind(instance.part("item", { value }), el))
+}
+
 function mountMessage(options: { open?: boolean } = {}) {
   const onSelect = vi.fn()
   const instance = triggerMenu({
@@ -29,6 +36,7 @@ function mountMessage(options: { open?: boolean } = {}) {
   const field = document.body.appendChild(document.createElement("textarea"))
   field.setAttribute("aria-label", "Message")
   cleanups.push(bind(instance.part("input"), field), () => instance.destroy())
+  renderItem(instance, "translate")
   return { field, onSelect, instance }
 }
 
@@ -104,6 +112,7 @@ async function chooseModel() {
   const field = document.body.appendChild(document.createElement("textarea"))
   field.setAttribute("aria-label", "Message")
   cleanups.push(bind(instance.part("input"), field), () => instance.destroy())
+  renderItem(instance, "model")
   const agent = createAgent()
   const outcome = await agent.act({
     steps: [

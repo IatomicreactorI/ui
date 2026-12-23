@@ -552,3 +552,46 @@ test.describe("input", () => {
     await expect(input).toHaveValue("@Bob Jones ")
   })
 })
+
+test.describe("an agent", () => {
+  type Bridge = {
+    __agent: {
+      act: (call: {
+        steps: { ref: string; action: string; args?: unknown[] }[]
+      }) => Promise<{ ok: boolean; error?: { message: string } }>
+    }
+  }
+  const act = (page: Page, steps: { action: string; args?: unknown[] }[]) =>
+    page.evaluate(
+      (steps) => (window as unknown as Bridge).__agent.act({ steps }),
+      steps.map((step) => ({ ref: "Message", ...step }))
+    )
+
+  test("opens the list and chooses a suggestion", async ({ page, open }) => {
+    await open("trigger-menu", { agent: "" })
+    const outcome = await act(page, [
+      { action: "open" },
+      { action: "choose", args: ["carol"] },
+    ])
+    expect(outcome.error?.message).toBeUndefined()
+    expect(await lastAction(page)).toBe("select:carol:")
+  })
+
+  test("can't choose a suggestion the query filtered out", async ({
+    page,
+    open,
+  }) => {
+    await open("trigger-menu", { agent: "" })
+    await field(page).focus()
+    await page.keyboard.type("@al")
+    await expect(options(page)).toHaveText(["Alice Smith"])
+    const outcome = await act(page, [{ action: "choose", args: ["bob"] }])
+    expect(outcome.error?.message).toMatch(/^"Bob Jones" isn't shown in /)
+    expect(await lastAction(page)).toBe("")
+    await expect(field(page)).toHaveValue("@al")
+    expect((await act(page, [{ action: "choose", args: ["alice"] }])).ok).toBe(
+      true
+    )
+    expect(await lastAction(page)).toBe("select:alice:")
+  })
+})

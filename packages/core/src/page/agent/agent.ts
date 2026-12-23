@@ -2688,6 +2688,9 @@ function createAgent(
       }
       // Command's `run` takes one of its commands. Another component's own `run` takes what it says.
       const runsCommand = action === "run" && entry.component === "command"
+      // A trigger menu's `choose` takes one suggestion, which is read like a command.
+      const choosesSuggestion =
+        action === "choose" && entry.component === "trigger-menu"
       // A run with no command runs the highlighted one, so it's named here, where its marks are read
       // and the approved one is the one that runs.
       if (runsCommand && args[0] == null) {
@@ -2705,6 +2708,11 @@ function createAgent(
       if (runsCommand && typeof args[0] !== "string") {
         throw new Error(
           `Name one command to run in ${entry.label ?? entry.component} (${entry.ref}), by its value or label.`
+        )
+      }
+      if (choosesSuggestion && typeof args[0] !== "string") {
+        throw new Error(
+          `Name one suggestion to choose in ${entry.label ?? entry.component} (${entry.ref}), by its value.`
         )
       }
       // A combobox with `allowCustomValue` takes text that isn't an item.
@@ -3092,7 +3100,8 @@ function createAgent(
         (["setValue", "setChecked", "select", "open", "toggle"].includes(
           action
         ) ||
-          runsCommand)
+          runsCommand ||
+          choosesSuggestion)
       ) {
         const value = (instance.get() as Record<string, unknown>)[
           action === "setChecked" ? "checked" : "value"
@@ -3213,20 +3222,24 @@ function createAgent(
         }
         refuseBlocked()
         // A command the query or page hides has no element, so none of its marks.
-        const hidden = runsCommand
-          ? chosen.find(
-              (item) =>
-                !elementOf?.(item) &&
-                !bound(instance).some((part) => part.key === item)
-            )
-          : undefined
+        const hidden =
+          runsCommand || choosesSuggestion
+            ? chosen.find(
+                (item) =>
+                  !elementOf?.(item) &&
+                  !bound(instance).some(
+                    (part) =>
+                      part.key === item && (runsCommand || isShown(part.el))
+                  )
+              )
+            : undefined
         if (hidden !== undefined) {
           const label =
             (dataOf(entry, instance) ?? []).find(
               (item) => item.value === hidden
             )?.label || hidden
           throw new Error(
-            `"${label}" isn't shown in ${entry.label ?? entry.component} (${entry.ref}) now. Set the query or page that shows it, then run it.`
+            `"${label}" isn't shown in ${entry.label ?? entry.component} (${entry.ref}) now. ${choosesSuggestion ? "Set the query that shows it, then choose it." : "Set the query or page that shows it, then run it."}`
           )
         }
       }
