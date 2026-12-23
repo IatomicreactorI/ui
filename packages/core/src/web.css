@@ -2073,11 +2073,24 @@
     & > [data-slot="date-picker-input"],
     & > * > [data-slot="date-picker-input"] {
       flex: 1;
+    }
+
+    /* Only the input the buttons sit in makes room for them. */
+    &
+      > [data-slot="date-picker-input"]:has(
+        + :is(
+          [data-slot="date-picker-trigger"],
+          [data-slot="date-picker-clear"]
+        )
+      ),
+    &
+      > :has(+ :is(ui-date-picker-trigger, ui-date-picker-clear))
+      > [data-slot="date-picker-input"] {
       padding-inline-end: calc(var(--ui-spacing) * 8);
     }
 
     /* The Date Picker stacks its parts. Here they share a row, and the hint takes the next one. */
-    &[data-slot="date-picker"]:not([data-mode="range"]) {
+    &[data-slot="date-picker"] {
       flex-flow: row wrap;
       column-gap: 0;
 
@@ -2092,6 +2105,14 @@
       }
     }
 
+    /* A range's inputs take a row each, and the buttons fit in the last one's end. */
+    &[data-slot="date-picker"][data-mode="range"] {
+      & > [data-slot="date-picker-input"],
+      & > * > [data-slot="date-picker-input"] {
+        flex-basis: 100%;
+      }
+    }
+
     /* The last button's end margin gives back the step its start margin takes beyond its width. */
     & > [data-slot="date-picker-trigger"],
     & > * > [data-slot="date-picker-trigger"] {
@@ -2100,8 +2121,16 @@
     }
 
     &:has([data-slot="date-picker-clear"]) {
-      & > [data-slot="date-picker-input"],
-      & > * > [data-slot="date-picker-input"] {
+      &
+        > [data-slot="date-picker-input"]:has(
+          + :is(
+            [data-slot="date-picker-trigger"],
+            [data-slot="date-picker-clear"]
+          )
+        ),
+      &
+        > :has(+ :is(ui-date-picker-trigger, ui-date-picker-clear))
+        > [data-slot="date-picker-input"] {
         padding-inline-end: calc(var(--ui-spacing) * 14);
       }
 

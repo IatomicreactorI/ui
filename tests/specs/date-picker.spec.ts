@@ -409,4 +409,33 @@ test.describe("web.css", () => {
     )
     expect(overflow).toEqual([0, 0, 0, 0])
   })
+
+  test("a range's inputs keep their height, and only the last makes room for the buttons", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`<!doctype html>
+      <div data-slot="date-picker" data-mode="range" style="width: 224px">
+        <input data-slot="date-picker-input" />
+        <input data-slot="date-picker-input" />
+        <button data-slot="date-picker-trigger"></button>
+      </div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const boxes = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-slot="date-picker"] > *')].map(
+        (el) => {
+          const { top, bottom, height } = el.getBoundingClientRect()
+          return { top, bottom, height, end: getComputedStyle(el).paddingRight }
+        }
+      )
+    )
+    const [start, end, trigger] = boxes
+    expect(start.height).toBe(end.height)
+    expect(start.height).toBeGreaterThan(30)
+    expect(start.end).not.toBe(end.end)
+    expect(trigger.top).toBeGreaterThan(end.top)
+    expect(trigger.bottom).toBeLessThan(end.bottom)
+  })
 })
