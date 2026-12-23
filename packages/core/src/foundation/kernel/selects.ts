@@ -235,9 +235,8 @@ function selects<State extends object, Api, Props>(
      */
     subscribe(part: Part<State, Api, Props>, listener: Listener, props: Props) {
       const { store } = part
-      const leaveSkipping = subscribeSkipping(store, reads, listener)
       if (!narrowing.length) {
-        return leaveSkipping
+        return subscribeSkipping(store, reads, listener)
       }
       const narrowed = narrowedOf(store)
       const partView = view(part, props)
@@ -254,6 +253,37 @@ function selects<State extends object, Api, Props>(
           hold(narrowed, key, moved, listener)
         }
       }
+      // Values can read other state, like a row's ancestors from the spans,
+      // so a change to a key nobody selects on can move them.
+      const rejoin = () => {
+        for (let index = 0; index < joined.length; index++) {
+          const [key, values, moved] = joined[index]
+          const next = valuesOf(narrowing[index][1], partView)
+          if (
+            next.length === values.length &&
+            next.every((value, i) => value === values[i])
+          ) {
+            continue
+          }
+          for (let i = 0; i < values.length; i++) {
+            leave(narrowed, key, values[i], listener, moved)
+          }
+          for (let i = 0; i < next.length; i++) {
+            enter(narrowed, key, next[i], listener, moved)
+          }
+          joined[index] = [key, next, moved]
+        }
+      }
+      const leaveSkipping = subscribeSkipping(
+        store,
+        reads,
+        staticKey === undefined
+          ? (liveOnly, delivered, changed) => {
+              rejoin()
+              listener(liveOnly, delivered, changed)
+            }
+          : listener
+      )
       let subscribed = true
       return () => {
         if (!subscribed) {

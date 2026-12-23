@@ -234,4 +234,18 @@ describe("waterfall parts select on their own row", () => {
     expect(heard["move it again"]).toBeLessThanOrEqual(1 + 2 * 5)
     instance.destroy()
   })
+
+  test("rows rendered before the spans arrive hear their ancestors expand", async () => {
+    const instance = kept(
+      waterfall({ id: "w", items: [], defaultExpanded: ["page"] })
+    )
+    const api = instance.api
+    await expectNoMissedUpdates(instance, parts, [
+      ["load the spans", () => instance.setOptions({ id: "w", items })],
+      ["expand nested", () => api.expand("js")],
+      ["collapse", () => api.collapse("page")],
+      ["expand again", () => api.expand("page")],
+    ])
+    instance.destroy()
+  })
 })
