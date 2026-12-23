@@ -499,10 +499,15 @@ function imageCropperApiBody(
           release(lifted)
         }
         // Escape, the browser taking the pointer or the window losing focus puts
-        // the crop back. Like any drag, Escape reports the last pointer event.
+        // the crop back. Like any drag, Escape reports the last pointer event,
+        // and a dialog around the cropper doesn't close on it.
         const cancel = (canceled: Event) => {
-          if (canceled instanceof KeyboardEvent && canceled.key !== "Escape") {
-            return
+          if (canceled instanceof KeyboardEvent) {
+            if (canceled.key !== "Escape") {
+              return
+            }
+            canceled.preventDefault()
+            canceled.stopPropagation()
           }
           stop?.()
           store.set({ dragging: null })
@@ -517,7 +522,7 @@ function imageCropperApiBody(
         el.addEventListener("pointermove", move)
         el.addEventListener("pointerup", up)
         el.addEventListener("pointercancel", cancel)
-        doc.addEventListener("keydown", cancel)
+        doc.addEventListener("keydown", cancel, true)
         const blur = () => cancel(lostPointer(view, last))
         view.addEventListener("blur", blur)
         stop = () => {
@@ -526,7 +531,7 @@ function imageCropperApiBody(
           el.removeEventListener("pointermove", move)
           el.removeEventListener("pointerup", up)
           el.removeEventListener("pointercancel", cancel)
-          doc.removeEventListener("keydown", cancel)
+          doc.removeEventListener("keydown", cancel, true)
           view.removeEventListener("blur", blur)
           stop = undefined
           endPan = undefined

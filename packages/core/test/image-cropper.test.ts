@@ -415,7 +415,7 @@ describe("image cropper", () => {
     }
   })
 
-  test("Escape during a drag or a pan puts the crop back, and reports the last pointer event", async () => {
+  test("Escape during a drag or a pan puts the crop back, reports the last pointer event and goes no further", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     const pointer = (type: string, clientX: number) =>
       new PointerEvent(type, {
@@ -457,9 +457,13 @@ describe("image cropper", () => {
       viewport.dispatchEvent(pointer("pointermove", 170))
       await frame()
       expect(cropper.api.getCrop()).not.toEqual(before)
-      document.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-      )
+      const escape = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      })
+      document.body.dispatchEvent(escape)
+      expect(escape.defaultPrevented).toBe(true)
       expect(cropper.api.getCrop()).toEqual(before)
       const [, details] = onCropChange.mock.lastCall!
       expect(details.reason).toBe("drag")
