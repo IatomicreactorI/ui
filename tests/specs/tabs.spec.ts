@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import {
   coversTab,
   expect,
@@ -773,4 +774,33 @@ test.describe("a list that scrolls", () => {
     )
     await expect.poll(() => shown(page, "Password")).toBe(true)
   })
+})
+
+test("on a touch screen the end of a vertical tab selects that tab", async ({
+  browser,
+  framework,
+}) => {
+  test.skip(framework !== "web", "Plain markup, the same in every framework.")
+  const context = await browser.newContext({ hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await page.setContent(`
+    <div data-slot="tabs-list" data-orientation="vertical">
+      <button data-slot="tabs-tab" data-orientation="vertical" id="account">Account</button>
+      <button data-slot="tabs-tab" data-orientation="vertical" id="billing">Billing</button>
+    </div>
+  `)
+  await page.addStyleTag({
+    path: fileURLToPath(
+      new URL("../../packages/core/src/web.css", import.meta.url)
+    ),
+  })
+  const hit = async (id: string) => {
+    const box = (await page.locator(`#${id}`).boundingBox())!
+    return page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.closest("[id]")?.id ?? "",
+      [box.x + box.width / 2, box.y + box.height - 3]
+    )
+  }
+  expect(await hit("account")).toBe("account")
+  await context.close()
 })

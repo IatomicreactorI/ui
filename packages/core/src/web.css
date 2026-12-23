@@ -3758,5 +3758,22 @@
       inset: min(0px, calc((100% - 2.75rem) / 2));
       content: "";
     }
+
+    /* Stacked close together, a hit area past an edge would take the next one's presses. */
+    [data-slot="tabs-list"][data-orientation="vertical"]
+      button[data-slot="tabs-tab"]::after {
+      inset-block: 0;
+    }
+
+    [data-slot="radio-group"]
+      :is(label, [data-slot="label"]):has(> [data-slot="radio"])::after {
+      inset-block: calc(var(--ui-spacing) * -1);
+    }
+
+    [data-slot="radio-group"]
+      :is(label, [data-slot="label"])
+      > button[data-slot="radio"]::after {
+      inset-block: 0;
+    }
   }
 }
