@@ -199,7 +199,7 @@ const virtual = createVirtualizer({
 })
 ```
 
-Now `start` and `size` describe horizontal positions. Use a spacer `virtual.size()` pixels wide and position items with `translateX`.
+Now `start` and `size` describe horizontal positions, from the start edge: the right one in a right-to-left page. Use a spacer `virtual.size()` pixels wide and position items with `inset-inline-start`, so they follow the direction.
 
 <ComponentExample
   name="behaviors/virtualizer-horizontal"

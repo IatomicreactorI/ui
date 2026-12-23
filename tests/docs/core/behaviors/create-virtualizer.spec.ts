@@ -138,3 +138,27 @@ test("virtualizer horizontal: only the days in view are in the page, across", as
   await expect(days.getByText("Jun 30", { exact: true })).toBeVisible()
   await expect(days.getByText("Jan 1", { exact: true })).toHaveCount(0)
 })
+
+test("virtualizer horizontal: right to left, the days start at the right edge", async ({
+  page,
+}) => {
+  await openBehaviors(page, "create-virtualizer")
+  const days = page.getByRole("list", { name: "Days" })
+  await days.scrollIntoViewIfNeeded()
+  const strip = days.locator("..")
+  await strip.evaluate((el) => {
+    el.setAttribute("dir", "rtl")
+    el.dispatchEvent(new Event("scroll"))
+  })
+  const jan1 = days.getByText("Jan 1", { exact: true })
+  await expect(jan1).toBeInViewport()
+  const [box, first] = await Promise.all([
+    strip.boundingBox(),
+    days.getByRole("listitem").first().boundingBox(),
+  ])
+  expect(
+    Math.abs(box!.x + box!.width - (first!.x + first!.width))
+  ).toBeLessThan(2)
+  await strip.evaluate((el) => (el.scrollLeft = -56 * 180))
+  await expect(days.getByText("Jun 30", { exact: true })).toBeInViewport()
+})

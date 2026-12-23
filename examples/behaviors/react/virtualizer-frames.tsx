@@ -143,7 +143,8 @@ const filmstrip = definePrimitive({
             return
           }
           const before = el!.scrollLeft
-          el!.scrollLeft += event.deltaY
+          const sign = getComputedStyle(el!).direction === "rtl" ? -1 : 1
+          el!.scrollLeft += event.deltaY * sign
           if (el!.scrollLeft !== before) {
             event.preventDefault()
           }
@@ -172,9 +173,8 @@ const filmstrip = definePrimitive({
           position: "absolute",
           top: "0",
           bottom: "0",
-          left: "0",
+          "inset-inline-start": `${props.start}px`,
           width: `${frameWidth}px`,
-          transform: `translateX(${props.start}px)`,
         }),
       }),
       on: { click: (_event, { api, props }) => api.show(props.index) },

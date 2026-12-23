@@ -2,6 +2,7 @@
 // isn't rendered, in row order, and a match scrolled to before the browser
 // shows it. Loaded only when a virtualizer connects with `findable`.
 import { supportsHiddenUntilFound } from "../motion/panel"
+import { isRTL } from "../platform/env"
 import type { VirtualItem } from "./virtualizer"
 
 // Stand-ins come in groups that are hidden until found too, so the browser
@@ -339,9 +340,14 @@ function attachFindable(host: FindableHost, parent: HTMLElement) {
     ).getBoundingClientRect()
     const { start, size } = host.place(index)
     const horizontal = host.horizontal()
+    let left = box.left + scroller.clientLeft - origin.left
+    if (horizontal) {
+      // Right to left, the rows start at the scroller's right edge.
+      left += isRTL(scroller) ? scroller.clientWidth - start - size : start
+    }
     Object.assign(el.style, {
       position: "absolute",
-      left: `${box.left + scroller.clientLeft - origin.left + (horizontal ? start : 0)}px`,
+      left: `${left}px`,
       top: `${box.top + scroller.clientTop - origin.top + (horizontal ? 0 : start)}px`,
       width: `${horizontal ? size : scroller.clientWidth}px`,
       height: `${horizontal ? scroller.clientHeight : size}px`,

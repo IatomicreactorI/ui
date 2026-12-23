@@ -1,6 +1,7 @@
 // Renders only the rows a scroller shows, measuring each as it renders and
 // estimating the rest. Framework-free: an adapter renders `items()`. With
 // `findable`, rows it doesn't render stay findable through hidden stand-ins.
+import { isRTL } from "../platform/env"
 import type { FindableHost, FindableRows, FindableSlot } from "./findable-rows"
 
 let loading: Promise<typeof import("./findable-rows")> | undefined
@@ -129,6 +130,8 @@ function createVirtualizer(options: VirtualizerOptions) {
   let aimed: number | undefined
 
   const margin = () => options.scrollMargin ?? 0
+  // Right to left, scrollLeft runs from 0 at the start to negative.
+  const scrollLeftSign = () => (isRTL(scroller) ? -1 : 1)
   const sizeOf = (index: number) =>
     sizes.get(keyOf(index)) ?? options.estimate(index)
 
@@ -351,7 +354,7 @@ function createVirtualizer(options: VirtualizerOptions) {
     }
     if (above && scroller) {
       if (options.horizontal) {
-        scroller.scrollLeft += change
+        scroller.scrollLeft += change * scrollLeftSign()
       } else {
         scroller.scrollTop += change
       }
@@ -366,7 +369,9 @@ function createVirtualizer(options: VirtualizerOptions) {
     if (!scroller) {
       return
     }
-    const next = options.horizontal ? scroller.scrollLeft : scroller.scrollTop
+    const next = options.horizontal
+      ? scroller.scrollLeft * scrollLeftSign()
+      : scroller.scrollTop
     scrolled ||= next !== offset
     offset = next
     viewport = options.horizontal ? scroller.clientWidth : scroller.clientHeight
@@ -542,7 +547,9 @@ function createVirtualizer(options: VirtualizerOptions) {
           scroller.ownerDocument.defaultView?.getComputedStyle(scroller)
             .scrollBehavior === "smooth")
       scroller.scrollTo({
-        [options.horizontal ? "left" : "top"]: target,
+        ...(options.horizontal
+          ? { left: target * scrollLeftSign() }
+          : { top: target }),
         behavior,
       })
       read()
