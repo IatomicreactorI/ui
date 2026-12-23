@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { carouselFixture } from "../fixtures/carousel"
 import { expect, lastAction, test } from "../fixtures"
 import {
@@ -529,5 +530,32 @@ test.describe("hidden slides", () => {
     })
     await expectShown(page, 2)
     expect(errors).toEqual([])
+  })
+})
+
+test.describe("web.css", () => {
+  const webCss = fileURLToPath(
+    new URL("../../packages/core/src/web.css", import.meta.url)
+  )
+
+  test("a focused slide's outline stays inside the viewport", async ({
+    page,
+    framework,
+  }) => {
+    test.skip(framework !== "web", "Plain markup, the same in every framework.")
+    await page.setContent(`
+      <div data-slot="carousel-viewport" style="width: 300px">
+        <div data-slot="carousel-content">
+          <div data-slot="carousel-item" tabindex="0">First slide</div>
+          <div data-slot="carousel-item" tabindex="-1">Second slide</div>
+        </div>
+      </div>
+    `)
+    await page.addStyleTag({ path: webCss })
+    const slide = page.locator('[data-slot="carousel-item"]').first()
+    await page.keyboard.press("Tab")
+    await expect(slide).toBeFocused()
+    await expect(slide).toHaveCSS("outline-style", "solid")
+    await expect(slide).toHaveCSS("outline-offset", "-4px")
   })
 })

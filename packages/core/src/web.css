@@ -3052,6 +3052,7 @@
   [data-slot="carousel-item"] {
     flex: 0 0 100%;
     min-width: 0;
+    outline-offset: -4px;
   }
 
   [data-slot="carousel-indicator-group"] {
