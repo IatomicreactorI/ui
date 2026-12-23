@@ -3128,6 +3128,11 @@
     &:not(:has(> [data-slot="resizable"])) {
       padding: calc(var(--ui-spacing) * 4);
     }
+
+    /* Collapsed to nothing, it's inert. One collapsed to a strip keeps its padding. */
+    &[data-collapsed][inert] {
+      padding: 0;
+    }
   }
 
   [data-slot="resizable-handle"] {
