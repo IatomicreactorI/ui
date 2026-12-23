@@ -91,6 +91,37 @@ function Fixture() {
           </SliderControl>
         </div>
       </Slider>
+      <Slider
+        aria-label={contents.beside}
+        defaultValue={20}
+        onValueChange={() => setAction(`${contents.beside} set`)}
+        style={{ display: "contents" }}
+      >
+        <span>20%</span>
+        <div inert>
+          <SliderControl>
+            <SliderTrack className="slider-track">
+              <SliderThumb className="slider-thumb" />
+            </SliderTrack>
+          </SliderControl>
+        </div>
+      </Slider>
+      <Slider
+        aria-label={contents.wrapped}
+        defaultValue={20}
+        onValueChange={() => setAction(`${contents.wrapped} set`)}
+        style={{ display: "contents" }}
+      >
+        <div className="row">
+          <div inert>
+            <SliderControl>
+              <SliderTrack className="slider-track">
+                <SliderThumb className="slider-thumb" />
+              </SliderTrack>
+            </SliderControl>
+          </div>
+        </div>
+      </Slider>
       <Dialog>
         <DialogTrigger>{dialog.trigger}</DialogTrigger>
         <DialogContent className="dialog">

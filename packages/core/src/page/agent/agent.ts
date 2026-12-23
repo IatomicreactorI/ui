@@ -585,11 +585,14 @@ const isInertBox = (el: Element) => !!el.closest("[inert]")
 const onPage = (el: Element) =>
   boxesOf(el).some((box) => !isInertBox(box)) && !isOffLimits([el])
 
-// Inert content takes nothing from a person, like the page behind a modal
-// dialog or a carousel's slide out of view, so it takes nothing from an agent.
+// Inert content takes nothing from a person, like the page behind a modal dialog.
+// Parts with a box of their own say, since a child that isn't a part, like a
+// label beside inert controls, changes nothing. Children say only when none has.
 function isInert(parts: Bound[]) {
-  const boxes = parts.flatMap((part) => boxesOf(part.el))
-  return boxes.length > 0 && boxes.every(isInertBox)
+  const boxes = parts.map((part) => boxesOf(part.el))
+  const own = boxes.flatMap((box, at) => (box[0] === parts[at].el ? box : []))
+  const shown = own.length > 0 ? own : boxes.flat()
+  return shown.length > 0 && shown.every(isInertBox)
 }
 
 // A toast's action and close, which are on the page whenever the toast is,

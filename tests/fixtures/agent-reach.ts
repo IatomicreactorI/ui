@@ -42,6 +42,10 @@ const agentReachFixture = {
     shown: "Contents meter",
     hidden: "Contents meter, hidden",
     inert: "Contents slider, inert",
+    // Inert controls beside a visible child of their own, like a label.
+    beside: "Contents slider, inert beside text",
+    // Inert controls inside a layout wrapper that isn't inert.
+    wrapped: "Contents slider, inert in a wrapper",
   },
   dialog: { trigger: "Open dialog", title: "Dialog", name: "Dialog" },
 } as const
