@@ -1787,7 +1787,9 @@
     [data-slot="file-input-trigger"],
     [data-slot="toast-action"],
     [data-slot="toolbar-button"],
-    [data-slot="toolbar-link"]
+    [data-slot="toolbar-link"],
+    [data-slot="image-cropper-rotate"],
+    [data-slot="image-cropper-flip"]
   ) {
     display: inline-flex;
     flex-shrink: 0;
@@ -2938,6 +2940,73 @@
     }
   }
 
+  :is([data-slot="image-cropper-rotate"], [data-slot="image-cropper-flip"]) {
+    width: fit-content;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  [data-slot="image-cropper-zoom"] {
+    width: 100%;
+    min-width: 0;
+    height: 1.25rem;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 0.25rem;
+      border-radius: calc(var(--ui-radius) / 2);
+      background: var(--ui-muted);
+    }
+
+    &::-moz-range-track {
+      height: 0.25rem;
+      border-radius: calc(var(--ui-radius) / 2);
+      background: var(--ui-muted);
+    }
+
+    &::-webkit-slider-thumb {
+      width: 1rem;
+      height: 1rem;
+      margin-top: -0.375rem;
+      border: 1px solid var(--ui-primary);
+      border-radius: calc(var(--ui-radius) * 999);
+      background: var(--ui-background);
+      appearance: none;
+    }
+
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      width: 1rem;
+      height: 1rem;
+      border: 1px solid var(--ui-primary);
+      border-radius: calc(var(--ui-radius) * 999);
+      background: var(--ui-background);
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::-webkit-slider-thumb {
+        outline: 4px solid var(--ui-ring);
+      }
+
+      &::-moz-range-thumb {
+        outline: 4px solid var(--ui-ring);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
   [data-slot="carousel"] {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -3666,6 +3735,10 @@
 
     [data-slot="image-cropper-handle"] {
       width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    [data-slot="image-cropper-zoom"] {
       height: 2.75rem;
     }
 

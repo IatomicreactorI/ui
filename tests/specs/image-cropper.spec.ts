@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, lastAction, test } from "../fixtures"
 
@@ -297,4 +298,42 @@ test.describe("frame", () => {
     expect(await lastAction(page)).toMatch(/^50,\d+,\d+,\d+ r0:wheel$/)
     await expect.poll(() => committed(page)).toMatch(/:wheel$/)
   })
+})
+
+test("web.css gives the zoom a slider's look and Rotate and Flip a button's", async ({
+  page,
+  framework,
+}) => {
+  test.skip(framework !== "web", "Plain markup, the same in every framework.")
+  await page.setContent(`
+    <div data-slot="image-cropper">
+      <input type="range" data-slot="image-cropper-zoom" aria-label="Zoom" />
+      <button type="button" data-slot="image-cropper-rotate">Rotate</button>
+      <button type="button" data-slot="image-cropper-flip">Flip</button>
+    </div>
+  `)
+  await page.addStyleTag({
+    path: fileURLToPath(
+      new URL("../../packages/core/src/web.css", import.meta.url)
+    ),
+  })
+  const look = (slot: string) =>
+    page.locator(`[data-slot="${slot}"]`).evaluate((el) => {
+      const style = getComputedStyle(el)
+      const box = el.getBoundingClientRect()
+      return {
+        appearance: style.appearance,
+        height: box.height,
+        width: box.width,
+        parent: el.parentElement!.getBoundingClientRect().width,
+      }
+    })
+  const zoom = await look("image-cropper-zoom")
+  expect(zoom.appearance).toBe("none")
+  expect(zoom.height).toBe(20)
+  for (const slot of ["image-cropper-rotate", "image-cropper-flip"]) {
+    const button = await look(slot)
+    expect(button.height).toBe(32)
+    expect(button.width).toBeLessThan(button.parent)
+  }
 })
