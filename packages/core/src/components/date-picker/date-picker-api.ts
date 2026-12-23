@@ -224,6 +224,10 @@ function datePickerApiBody(
       return
     }
     last = state.value
+    // Drafts end with the value they were typed over, so they never come back with it.
+    if (state.draftFor && state.draftFor !== valueKey(state.value)) {
+      store.set({ draftFor: "" })
+    }
     if (awaited) {
       awaited = false
       showValue()
