@@ -160,7 +160,10 @@ const Combobox = /* @__PURE__ */ rootScope(function Combobox<
     }
   )
   const container = rootContainer(props, ContainerContext)
-  const [header, setHeader] = createSignal<HTMLElement | null>(null)
+  // The sheet's header clears itself in a cleanup, a write Solid allows with `ownedWrite`.
+  const [header, setHeader] = createSignal<HTMLElement | null>(null, {
+    ownedWrite: true,
+  })
   const body = () => (
     <SheetHeaderContext value={[header, (el) => setHeader(el)]}>
       {providePrimitive(combobox, () => {

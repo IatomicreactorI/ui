@@ -101,7 +101,10 @@ const Autocomplete = /* @__PURE__ */ rootScope(function Autocomplete(
   }))
   useControllerEntry(() => props.controller, autocomplete)
   const container = rootContainer(props, ContainerContext)
-  const [header, setHeader] = createSignal<HTMLElement | null>(null)
+  // The sheet's header clears itself in a cleanup, a write Solid allows with `ownedWrite`.
+  const [header, setHeader] = createSignal<HTMLElement | null>(null, {
+    ownedWrite: true,
+  })
   return (
     <AutocompleteContext value={autocomplete}>
       <ContainerContext value={container}>
