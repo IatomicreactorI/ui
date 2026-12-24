@@ -70,6 +70,7 @@ export {
   entering,
   registerUninherited,
   setStyle,
+  styleRoot,
   visuallyHiddenStyle,
   writeStyle,
 } from "./style"

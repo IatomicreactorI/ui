@@ -6,7 +6,7 @@ import { afterBind } from "./after-bind"
 import { buttonKeydown, buttonKeyup } from "./button-keys"
 import { isButtonType, takesButtonType } from "./button-type"
 import { checkFocus, checkRole, dev, warn } from "#dev"
-import { enforceHidden } from "../platform/style"
+import { enforceHidden, styleRoot } from "../platform/style"
 import { isComposing, on } from "./events"
 import type {
   AnySlot,
@@ -865,7 +865,7 @@ function bind(part: Part, el: HTMLElement, host: Host = { by: "core" }) {
     settleButtonType(part, el, host)
   }
   if (flags & canHide) {
-    enforceHidden(el.ownerDocument)
+    enforceHidden(styleRoot(el))
   }
 
   if (

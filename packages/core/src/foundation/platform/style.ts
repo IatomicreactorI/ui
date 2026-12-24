@@ -47,7 +47,7 @@ function registerUninherited(names: readonly string[]) {
 const adopted = () =>
   ((globalThis as Record<symbol, unknown>)[Symbol.for("ui-sdk.styles@1")] ??=
     new WeakMap()) as WeakMap<
-    Document,
+    Document | ShadowRoot,
     Map<string, { sheet: CSSStyleSheet; css: string }>
   >
 
@@ -77,7 +77,8 @@ function pageNonce(doc: Document) {
 }
 
 /**
- * Writes `css` as the document's style named `id`, or replaces its text.
+ * Writes `css` as the document's or shadow root's style named `id`, or
+ * replaces its text.
  * Every ui-sdk style goes first in the page, so `@layer ui-sdk` is declared
  * before the page's own layers and loses to them. A Content Security Policy
  * without 'unsafe-inline' blocks a `<style>` element without its nonce, so
@@ -87,19 +88,29 @@ function pageNonce(doc: Document) {
  * included, so there `@layer ui-sdk` is declared after the page's layers,
  * unless its CSS declares it first.
  */
-function writeStyle(doc: Document, id: string, css: string) {
+function writeStyle(root: Document | ShadowRoot, id: string, css: string) {
+  const doc = root.ownerDocument ?? (root as Document)
   if (!doc.head) {
     return
   }
   const view = doc.defaultView
   const nonce = pageNonce(doc)
-  if (nonce === "" && view && "adoptedStyleSheets" in doc) {
+  if (nonce === "" && view && "adoptedStyleSheets" in root) {
     // A `<style>` written before the tag appeared gives way to the sheet.
-    doc.getElementById(id)?.remove()
-    adoptStyle(doc, view, id, css)
+    root.getElementById(id)?.remove()
+    adoptStyle(root, view, id, css)
   } else {
-    appendStyle(doc, id, css, nonce)
+    appendStyle(root, doc, id, css, nonce)
   }
+}
+
+// Where an element's styles go: the shadow root it's in, since the
+// document's styles don't reach inside one, or else its document.
+function styleRoot(el: Element) {
+  const root = el.getRootNode()
+  return root.nodeType === 11 && "host" in root
+    ? (root as ShadowRoot)
+    : el.ownerDocument
 }
 
 // The text each `<style>` was last given, so a call with the same text, like
@@ -107,12 +118,13 @@ function writeStyle(doc: Document, id: string, css: string) {
 const styleText = new WeakMap<Element, string>()
 
 function appendStyle(
+  root: Document | ShadowRoot,
   doc: Document,
   id: string,
   css: string,
   nonce: string | null
 ) {
-  const existing = doc.getElementById(id) as HTMLStyleElement | null
+  const existing = root.getElementById(id) as HTMLStyleElement | null
   // A style written before the tag gave its nonce stays blocked, so one with
   // the nonce replaces it.
   if (existing && (!nonce || existing.nonce === nonce)) {
@@ -136,24 +148,27 @@ function appendStyle(
     existing.replaceWith(style)
     return
   }
-  const ours = doc.head.querySelectorAll(':scope > style[id^="ui-sdk-"]')
+  const parent = root === doc ? doc.head : root
+  const ours = [...parent.children].filter(
+    (child) => child.localName === "style" && child.id.startsWith("ui-sdk-")
+  )
   if (ours.length) {
     ours[ours.length - 1].after(style)
   } else {
-    doc.head.prepend(style)
+    parent.prepend(style)
   }
 }
 
 // A constructed sheet can only be adopted by its own window's documents.
 function adoptStyle(
-  doc: Document,
+  root: Document | ShadowRoot,
   view: Window & typeof globalThis,
   id: string,
   css: string
 ) {
-  let sheets = adopted().get(doc)
+  let sheets = adopted().get(root)
   if (!sheets) {
-    adopted().set(doc, (sheets = new Map()))
+    adopted().set(root, (sheets = new Map()))
   }
   let entry = sheets.get(id)
   if (!entry) {
@@ -163,11 +178,11 @@ function adoptStyle(
     entry.sheet.replaceSync(css)
     entry.css = css
   }
-  if (!doc.adoptedStyleSheets.includes(entry.sheet)) {
+  if (!root.adoptedStyleSheets.includes(entry.sheet)) {
     // Appended, since Chrome restyles and relayouts the whole page when a sheet
     // goes in mid-list. ui-sdk's rules are in `@layer ui-sdk`, whose order is set
     // where it's first declared, so where the sheet sits doesn't matter.
-    doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, entry.sheet]
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, entry.sheet]
   }
 }
 
@@ -179,8 +194,8 @@ function adoptStyle(
 const hiddenRule =
   '@layer ui-sdk { :where([data-slot][hidden]:not([hidden="until-found"])) { display: none !important } }'
 
-function enforceHidden(doc: Document) {
-  writeStyle(doc, "ui-sdk-hidden", hiddenRule)
+function enforceHidden(root: Document | ShadowRoot) {
+  writeStyle(root, "ui-sdk-hidden", hiddenRule)
 }
 
 let queued: (() => void)[] | undefined
@@ -245,6 +260,7 @@ export {
   hiddenRule,
   registerUninherited,
   setStyle,
+  styleRoot,
   visuallyHiddenStyle,
   writeStyle,
 }

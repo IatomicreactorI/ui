@@ -47,6 +47,7 @@ function element(initial: Record<string, string> = {}) {
   return {
     isConnected: true,
     ownerDocument: {},
+    getRootNode: () => ({}),
     attributes,
     getAttribute: (name: string) => attributes.get(name) ?? null,
     setAttribute: (name: string, value: string) => attributes.set(name, value),

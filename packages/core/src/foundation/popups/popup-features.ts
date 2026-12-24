@@ -8,6 +8,7 @@ import { whenKept } from "../kernel/keep"
 import { isFocusFromKeyboard } from "../kernel/modality"
 import { openAttrs } from "../kernel/attrs"
 import { isBrowser } from "../platform/env"
+import { styleRoot } from "../platform/style"
 import {
   position,
   preparePosition,
@@ -687,7 +688,7 @@ const styleReset = {
     prepareReset(selectorsFor(name, contentSlot))
   },
   bind(el: HTMLElement) {
-    resetPopoverStyles(el.ownerDocument, [
+    resetPopoverStyles(styleRoot(el), [
       `[data-slot="${el.getAttribute("data-slot")}"]`,
     ])
   },
