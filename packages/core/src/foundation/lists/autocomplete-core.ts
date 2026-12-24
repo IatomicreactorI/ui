@@ -145,6 +145,7 @@ function createAutocompleteCore<
     query,
     status: () => store.get().status,
     onLoadMore: () => options().onLoadMore,
+    subscribe: (listener) => store.subscribe(listener),
   })
 
   const listbox = createFilteredListbox({

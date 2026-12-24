@@ -190,6 +190,7 @@ describe("loading more", () => {
       query: () => "",
       status: () => status,
       onLoadMore: () => onLoadMore,
+      subscribe: () => {},
     })
     more.reached()
     more.reached()
@@ -242,6 +243,22 @@ describe("loading more", () => {
     instance.setOptions({ ...options, items: page("the", 22) })
     typed("for")
     instance.setOptions({ ...options, items: page("for", 12) })
+    instance.api.internal.listbox.move("last")
+    expect(onLoadMore).toHaveBeenCalledTimes(2)
+  })
+
+  test("a search that comes back to its text asks again", () => {
+    const onLoadMore = vi.fn()
+    const options = { id: "c", filter: false as const, onLoadMore }
+    const instance = command({ ...options, items: page("walk", 10) })
+    const typed = (text: string) => {
+      instance.api.internal.typed({ value: text } as HTMLInputElement)
+      instance.setOptions({ ...options, items: page(text, 10) })
+    }
+    typed("walk")
+    instance.api.internal.listbox.move("last")
+    typed("rain")
+    typed("walk")
     instance.api.internal.listbox.move("last")
     expect(onLoadMore).toHaveBeenCalledTimes(2)
   })

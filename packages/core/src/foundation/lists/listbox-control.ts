@@ -176,6 +176,7 @@ function createListControl<
     query: config.query,
     status: () => store.get().status,
     onLoadMore: () => options().onLoadMore,
+    subscribe: (listener) => store.subscribe(listener),
   })
 
   let mountsQueued = false

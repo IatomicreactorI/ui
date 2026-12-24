@@ -242,14 +242,23 @@ function createLoadMore({
   query,
   status,
   onLoadMore,
+  subscribe,
 }: {
   count: () => number
   query: () => string
   status: () => "idle" | "loading" | "error"
   onLoadMore: () => (() => void) | undefined
+  subscribe: (listener: () => void) => unknown
 }) {
   let requestedAt = -1
   let requestedFor = ""
+  // Text searched since the last ask, even one that comes back to it, starts
+  // over at a first page.
+  subscribe(() => {
+    if (requestedAt !== -1 && query() !== requestedFor) {
+      requestedAt = -1
+    }
+  })
   function reached() {
     const load = onLoadMore()
     const current = status()
