@@ -698,7 +698,7 @@ function createPopupLayer<
   let layer: Layer | undefined
   let closedByPress = false
   let stopExit: (() => void) | undefined
-  let endExit: (() => void) | undefined
+  let endExit: ((later?: boolean) => void) | undefined
   let releaseInert: (() => void) | undefined
   let releaseWatcher: (() => void) | undefined
   let opener: PopupOpener = store.get().open ? "initial" : "imperative"
@@ -921,12 +921,16 @@ function createPopupLayer<
     let handingOver = mode === true && hadFocus && isHandingOver()
     let ended = false
     let held: (() => void) | undefined
-    const end = () => {
+    const end = (later = false) => {
       ended = true
       stopExit = endExit = undefined
       store.set({ mounted: false } as Partial<State>)
       hide()
-      complete(false, closed)
+      if (later) {
+        queueMicrotask(() => complete(false, closed))
+      } else {
+        complete(false, closed)
+      }
     }
     const stop = animateOutTogether(exiting, () => {
       if (handingOver) {
@@ -943,9 +947,9 @@ function createPopupLayer<
         stop()
       }
       stopExit = cancel
-      endExit = () => {
+      endExit = (later) => {
         cancel()
-        end()
+        end(later)
       }
     }
     releaseWatcher?.()
@@ -2018,8 +2022,10 @@ function createPopupLayer<
               active === el.ownerDocument.body ||
               composedContains(el, active))
           const from = upstream
-          // Removed mid-exit, the exit ends now rather than on a timer after it's gone.
-          endExit?.()
+          // Removed mid-exit, the exit ends now rather than on a timer after
+          // it's gone. It reports a microtask later, outside the framework's
+          // disposal, where Solid refuses state writes.
+          endExit?.(true)
           hide()
           // Removed from the page while open, like a dialog rendered only
           // while it's open, focus goes back to what opened it. New content
