@@ -2038,9 +2038,13 @@ function createPopupLayer<
     },
     // Call from the content's keydown, for keys from this popup only.
     keydown,
-    // Call from the trigger's keydown. Tab from the trigger enters an open
-    // flowing popup, even when it renders somewhere else in the document.
+    // Call from the trigger's keydown. Escape there closes the popup before
+    // the trigger's ancestors hear it, like a tooltip's. Tab from the trigger
+    // enters an open flowing popup, even when it renders somewhere else.
     triggerKeydown(event: KeyboardEvent) {
+      if (event.key === "Escape" && layer) {
+        return escapeLayer(layer, event)
+      }
       const popup = shown?.el
       if (
         event.key !== "Tab" ||
