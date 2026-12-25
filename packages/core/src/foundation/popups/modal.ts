@@ -348,10 +348,37 @@ function parentOf(node: Node) {
   return parent instanceof ShadowRoot ? parent.host : parent
 }
 
+// The title of a dialog the modal opened inside stays live, or Chromium
+// names that dialog "" while the modal is open.
+function ancestorTitles(keep: Element[]) {
+  const titles: Element[] = []
+  for (const el of keep) {
+    for (
+      let node = parentOf(el);
+      node instanceof Element;
+      node = parentOf(node)
+    ) {
+      if (!node.matches('dialog,[role="dialog"],[role="alertdialog"]')) {
+        continue
+      }
+      const root = node.getRootNode() as Document | ShadowRoot
+      const ids = node.getAttribute("aria-labelledby")?.split(/\s+/) ?? []
+      for (const id of ids) {
+        const title = id ? root.getElementById(id) : null
+        if (title && node.contains(title)) {
+          titles.push(title)
+        }
+      }
+    }
+  }
+  return titles
+}
+
 function applyInert(keep: Element[]) {
   const doc = keep[0]?.ownerDocument ?? document
   const all = [
     ...keep,
+    ...ancestorTitles(keep),
     ...Array.from(doc.querySelectorAll(liveRegions)),
     ...persistentLayers(),
   ]
