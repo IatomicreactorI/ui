@@ -513,14 +513,20 @@ function createPopup<
       },
       // Another trigger that shares the open popup takes it over, with its payload.
       reopen(request) {
-        hover?.clear()
         if (rules?.reopen) {
+          hover?.clear()
           return rules.reopen(request)
         }
         const { trigger, payload, payloadReason, event } = request
         if (trigger !== undefined && trigger !== store.get().trigger) {
-          control.takeOver({ trigger, payload, reason: payloadReason, event })
+          if (
+            control.takeOver({ trigger, payload, reason: payloadReason, event })
+          ) {
+            hover?.clear()
+          }
+          return
         }
+        hover?.clear()
       },
       close(request, close) {
         hover?.closing()

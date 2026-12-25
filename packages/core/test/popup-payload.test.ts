@@ -71,13 +71,27 @@ describe.each(Object.entries(popups))("%s payload changes", (_name, create) => {
     instance.api.close()
   })
 
-  test("canceling a handover keeps the previous payload", () => {
+  test("canceling a handover keeps the previous payload and trigger", () => {
     const instance = create({
       onPayloadChange: (payload: unknown, details: { cancel: () => void }) =>
         payload === "Grace" && details.cancel(),
     })
     press(instance, "a", "Ada")
     press(instance, "b", "Grace")
+    expect(instance.get()).toMatchObject({
+      open: true,
+      trigger: "a",
+      payload: "Ada",
+    })
+    instance.api.close()
+  })
+
+  test("handing over to a trigger with the same payload still moves the trigger", () => {
+    const onPayloadChange = vi.fn()
+    const instance = create({ onPayloadChange })
+    press(instance, "a", "Ada")
+    press(instance, "b", "Ada")
+    expect(onPayloadChange).toHaveBeenCalledOnce()
     expect(instance.get()).toMatchObject({
       open: true,
       trigger: "b",
@@ -245,6 +259,31 @@ describe("payload changes elsewhere", () => {
       "Grace",
     ])
     expect(instance.get()).toMatchObject({ open: true, trigger: "b" })
+    instance.api.close()
+  })
+
+  test("canceling a context area handover keeps the previous trigger and anchor", () => {
+    const instance = menu({
+      id: "m",
+      onPayloadChange: (payload: unknown, details: { cancel: () => void }) =>
+        payload === "Grace" && details.cancel(),
+    })
+    const first = { x: 0, y: 0 }
+    instance.api.internal.contextOpen(first, {
+      by: "pointer",
+      key: "a",
+      payload: "Ada",
+    })
+    instance.api.internal.contextOpen(
+      { x: 0, y: 40 },
+      { by: "pointer", key: "b", payload: "Grace" }
+    )
+    expect(instance.get()).toMatchObject({
+      open: true,
+      trigger: "a",
+      payload: "Ada",
+    })
+    expect(instance.api.anchor()).toBe(first)
     instance.api.close()
   })
 

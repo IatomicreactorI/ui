@@ -281,8 +281,14 @@ function createOpenSteps<
     reason: PayloadReason
     event?: Event
   }) {
+    if (
+      config.payload &&
+      !config.payload.handOver(trigger, payload, { reason, event })
+    ) {
+      return false
+    }
     openAnchor = anchor
-    config.payload?.handOver(trigger, payload, { reason, event })
+    return true
   }
 
   // A controller's open that names only an open reason. It carries no

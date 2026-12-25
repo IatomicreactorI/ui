@@ -250,7 +250,7 @@ describe("payload changes", () => {
     instance.api.close()
   })
 
-  test("canceling a payload change keeps the previous payload", () => {
+  test("canceling a payload change keeps the previous payload and trigger", () => {
     const instance = tooltip({
       id: "t",
       delay: 0,
@@ -261,7 +261,7 @@ describe("payload changes", () => {
     instance.api.internal.enter(pointer(), "tue", "Tue")
     expect(instance.get()).toMatchObject({
       open: true,
-      trigger: "tue",
+      trigger: "mon",
       payload: "Mon",
     })
     instance.api.close()

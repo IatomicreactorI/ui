@@ -454,9 +454,13 @@ function hoverOpening(core: PopupCore, group?: ReturnType<typeof warmGroup>) {
         })
       }
       if (store.get().open) {
-        intent.enter(event)
-        if (store.get().trigger !== key) {
-          open()
+        if (store.get().trigger === key) {
+          intent.enter(event)
+          return
+        }
+        open()
+        if (store.get().trigger === key) {
+          intent.enter(event)
         }
         return
       }

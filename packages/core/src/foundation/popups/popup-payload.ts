@@ -5,7 +5,7 @@
 // `onPayloadChange` hears all three. A handover opens nothing, so that
 // callback is how content outside a framework, like a web component's, hears
 // about it.
-import type { Store } from "../kernel/store"
+import { sameValue, type Store } from "../kernel/store"
 
 function createPopupPayload<Reason extends string>(
   store: Store<{ trigger: string | null; payload: unknown }>,
@@ -38,9 +38,16 @@ function createPopupPayload<Reason extends string>(
       }
     },
     // Another trigger takes the open popup over, with its own payload.
+    // Returns whether it went through, so a canceled change leaves the trigger.
     handOver(trigger: string, payload: unknown, details: Details) {
+      if (
+        !sameValue(store.get().payload, payload) &&
+        !change(payload, details)
+      ) {
+        return false
+      }
       store.set({ trigger })
-      change(payload, details)
+      return true
     },
     // A controller opens the popup while it's open. A payload it passes
     // replaces the current one, like a handover, and the trigger key stays, as

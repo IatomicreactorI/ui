@@ -1165,13 +1165,17 @@ function menuApiBody(
     }: { event?: Event; by: PopupOpener; key: string; payload: unknown }
   ) {
     if (store.get().open) {
-      control.takeOver({
-        trigger: key,
-        payload,
-        anchor: at,
-        reason: "trigger-press",
-        event,
-      })
+      if (
+        !control.takeOver({
+          trigger: key,
+          payload,
+          anchor: at,
+          reason: "trigger-press",
+          event,
+        })
+      ) {
+        return
+      }
       if (by === "keyboard") {
         show({ focus: "first", event })
       } else {
