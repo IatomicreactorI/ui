@@ -61,6 +61,12 @@ function createStickToBottom(options: StickToBottomOptions = {}) {
   let anchor: number | null = null
   // The first row in view while not following, and where it sits in the content.
   let pinned: { row: Element; top: number } | undefined
+  // Only the reader lets go. A scroll up with no input near it, like the
+  // position the browser cuts short when content shrinks and grows back
+  // within one frame, goes back to the end.
+  let inputAt = -Infinity
+  let pressed = false
+  const reading = () => pressed || performance.now() - inputAt < 1000
 
   const threshold = () => options.threshold ?? 24
   const distance = (el: HTMLElement) =>
@@ -195,6 +201,11 @@ function createStickToBottom(options: StickToBottomOptions = {}) {
         ours = null
       }
     } else if (top < lastTop - 1 && !atBottom) {
+      if (state.following && !reading()) {
+        toEnd(el)
+        lastTop = el.scrollTop
+        return
+      }
       set({ following: false })
     } else if (atBottom) {
       set({ following: true })
@@ -254,6 +265,7 @@ function createStickToBottom(options: StickToBottomOptions = {}) {
       // frame lands. A key a field or a widget inside uses scrolls nothing,
       // and if it does after all, the scroll lets go.
       const intent = (event: WheelEvent | TouchEvent | KeyboardEvent) => {
+        inputAt = performance.now()
         const up =
           event.type === "wheel"
             ? (event as WheelEvent).deltaY < 0
@@ -275,6 +287,40 @@ function createStickToBottom(options: StickToBottomOptions = {}) {
       el.addEventListener("wheel", intent, { passive: true })
       el.addEventListener("touchmove", intent, { passive: true })
       el.addEventListener("keydown", intent)
+      // A press on the scrollbar, and focus moving to a row, scroll too. So
+      // do custom scrollbars beside the scroller, like Scroll Area's.
+      const input = () => {
+        inputAt = performance.now()
+      }
+      const beside = (target: EventTarget | null) => {
+        const bar =
+          target instanceof Element &&
+          target.closest('[role="scrollbar"],[aria-hidden="true"]')
+        return !!bar && !bar.contains(el) && !!el.parentElement?.contains(bar)
+      }
+      const press = (event: Event) => {
+        if (el.contains(event.target as Node | null) || beside(event.target)) {
+          pressed = true
+          input()
+        }
+      }
+      const wheel = (event: Event) => {
+        if (beside(event.target)) {
+          input()
+        }
+      }
+      const lift = () => {
+        if (pressed) {
+          pressed = false
+          input()
+        }
+      }
+      const doc = el.ownerDocument
+      doc.addEventListener("pointerdown", press, true)
+      doc.addEventListener("wheel", wheel, { capture: true, passive: true })
+      el.addEventListener("focusin", input)
+      doc.addEventListener("pointerup", lift, true)
+      doc.addEventListener("pointercancel", lift, true)
       lastHeight = el.scrollHeight
       if (state.following) {
         toEnd(el)
@@ -287,6 +333,12 @@ function createStickToBottom(options: StickToBottomOptions = {}) {
         el.removeEventListener("wheel", intent)
         el.removeEventListener("touchmove", intent)
         el.removeEventListener("keydown", intent)
+        doc.removeEventListener("pointerdown", press, true)
+        doc.removeEventListener("wheel", wheel, true)
+        el.removeEventListener("focusin", input)
+        doc.removeEventListener("pointerup", lift, true)
+        doc.removeEventListener("pointercancel", lift, true)
+        pressed = false
         if (scroller === el) {
           scroller = undefined
           pinned = undefined

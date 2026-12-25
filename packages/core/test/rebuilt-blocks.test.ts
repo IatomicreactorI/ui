@@ -507,6 +507,35 @@ describe("createStickToBottom", () => {
     expect(el.scrollTop).toBe(400)
   })
 
+  test("a scroll up nobody made, as when content shrinks and grows back in one frame, keeps following", () => {
+    const el = scroller(100, () => 500)
+    const log = createStickToBottom()
+    cleanups.push(log.connect(el))
+    el.scrollTop = 300
+    el.dispatchEvent(new Event("scroll"))
+    expect(log.get().following).toBe(true)
+    expect(el.scrollTop).toBe(400)
+    el.dispatchEvent(new PointerEvent("pointerdown"))
+    el.scrollTop = 300
+    el.dispatchEvent(new Event("scroll"))
+    expect(log.get().following).toBe(false)
+  })
+
+  test("a drag on a custom scrollbar beside the scroller lets go", () => {
+    const root = document.body.appendChild(document.createElement("div"))
+    const el = root.appendChild(scroller(100, () => 500))
+    const thumb = root
+      .appendChild(document.createElement("div"))
+      .appendChild(document.createElement("div"))
+    thumb.parentElement!.setAttribute("aria-hidden", "true")
+    const log = createStickToBottom()
+    cleanups.push(log.connect(el))
+    thumb.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
+    el.scrollTop = 300
+    el.dispatchEvent(new Event("scroll"))
+    expect(log.get().following).toBe(false)
+  })
+
   test("a key a field or a widget inside uses keeps following, and one for the scroller lets go", () => {
     const el = scroller(100, () => 500)
     const field = el.appendChild(document.createElement("input"))

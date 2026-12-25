@@ -56,7 +56,10 @@ test("stick chat: opens at the top, follows once at the end, keeps the view on o
   await action("Send").click()
   await expect(log.getByText("Message 13")).toBeAttached()
   await expect.poll(gap).toBeLessThan(4)
-  await log.evaluate((el) => (el.scrollTop = 40))
+  await log.evaluate((el) => {
+    el.dispatchEvent(new WheelEvent("wheel", { deltaY: -40 }))
+    el.scrollTop = 40
+  })
   const top = await log
     .getByText("Message 3", { exact: true })
     .evaluate((el) => el.getBoundingClientRect().top)

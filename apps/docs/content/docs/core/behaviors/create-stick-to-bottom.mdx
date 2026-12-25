@@ -142,7 +142,7 @@ store.set({ transcript: older + transcript })
 
 ## Let Go from Code
 
-`release` stops following, as if the reader had scrolled up. Scrolling back to the end, or calling `scrollToBottom`, follows again:
+`release` stops following, as if the reader had scrolled up. Call it before you scroll the log up from code, since a scroll up that no reader made goes back to the end. Scrolling back to the end, or calling `scrollToBottom`, follows again:
 
 ```ts
 stick.release()
