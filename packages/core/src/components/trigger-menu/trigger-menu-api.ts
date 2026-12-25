@@ -761,10 +761,11 @@ function triggerMenuApiBody(
       // Types the trigger at the caret, unless a match for it is there already.
       if (levels.matchAtCaret()?.match.trigger !== char) {
         const at = levels.caret()
-        if (at === null) {
+        const insertion = levels.insertionAtCaret(char)
+        if (at === null || insertion === null) {
           return unopened<TriggerMenuOpenChangeReason, never>(reason, event)
         }
-        select.write({ start: at, end: at }, char)
+        select.write({ start: at, end: at }, insertion)
       }
       if (!levels.reopen(reason, event)) {
         return unopened<TriggerMenuOpenChangeReason, never>(reason, event)

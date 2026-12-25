@@ -18,6 +18,7 @@ import {
   isValidQuery,
   lookBehind,
   mapDismissed,
+  triggerInsertion,
   type DismissedMatch,
   type TriggerMatch,
   type TriggerRule,
@@ -97,12 +98,20 @@ function createTriggerLevels({
     return before && before.offset === start ? before.text : null
   }
 
+  function beforeCaret() {
+    return caret() === null ? null : editor()?.textBefore(lookBehind(rules()))
+  }
+
   function matchAtCaret() {
-    if (caret() === null) {
-      return null
-    }
-    const before = editor()?.textBefore(lookBehind(rules()))
+    const before = beforeCaret()
     return before ? findTriggerMatch(before.text, before.offset, rules()) : null
+  }
+
+  function insertionAtCaret(char: string) {
+    const before = beforeCaret()
+    return before
+      ? triggerInsertion(before.text, before.offset, rules(), char)
+      : null
   }
 
   function enter(
@@ -276,6 +285,7 @@ function createTriggerLevels({
     caret,
     textFrom,
     matchAtCaret,
+    insertionAtCaret,
     enter,
     end,
     reopen,

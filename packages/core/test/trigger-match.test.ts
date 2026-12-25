@@ -6,6 +6,7 @@ import {
   lookBehind,
   mapDismissed,
   normalizeTriggerText,
+  triggerInsertion,
   type DismissedMatch,
   type TriggerRule,
 } from "../src/components/trigger-menu/trigger-match"
@@ -140,6 +141,33 @@ describe("isValidQuery and isAtBoundary", () => {
 
   test("normalizes full-width triggers without moving offsets", () => {
     expect(normalizeTriggerText("＠＃／")).toBe("@#/")
+  })
+})
+
+describe("triggerInsertion", () => {
+  test.each([
+    ["", "@"],
+    ["Ask about pricing ", "@"],
+    ["line\n", "@"],
+    ["(", "@"],
+    ["Ask about pricing", " @"],
+  ])("after %j a word trigger is typed as %j", (text, expected) => {
+    expect(triggerInsertion(text, 0, [mention], "@")).toBe(expected)
+  })
+
+  test("a trigger that matches anywhere takes no space", () => {
+    const anywhere: TriggerRule = { char: "@", boundary: "anywhere" }
+    expect(triggerInsertion("pricing", 0, [anywhere], "@")).toBe("@")
+  })
+
+  test("a start or line trigger past its boundary can't match, with a space or without", () => {
+    const heading: TriggerRule = { char: "#", boundary: "line" }
+    expect(triggerInsertion("hi", 0, [command], "/")).toBeNull()
+    expect(triggerInsertion("hi", 0, [heading], "#")).toBeNull()
+  })
+
+  test("a trigger no rule has can't match", () => {
+    expect(triggerInsertion("hi ", 0, [mention], "#")).toBeNull()
   })
 })
 

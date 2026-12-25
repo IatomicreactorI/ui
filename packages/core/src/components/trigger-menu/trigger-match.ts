@@ -218,6 +218,19 @@ function findTriggerMatch(
   return null
 }
 
+// What to type after `text` for `char` to match there: the trigger, after a
+// space where its boundary needs one. Null when neither matches.
+function triggerInsertion(
+  text: string,
+  offset: number,
+  rules: readonly TriggerRule[],
+  char: string
+) {
+  const matches = (insertion: string) =>
+    findTriggerMatch(text + insertion, offset, rules)?.match.trigger === char
+  return [char, ` ${char}`].find(matches) ?? null
+}
+
 /**
  * Moves a dismissed match along with an edit that replaced `range` with
  * `inserted` characters. Edits before it shift it, edits inside or at its end
@@ -256,6 +269,7 @@ export {
   mapDismissed,
   normalizeTriggerText,
   type TriggerBoundary,
+  triggerInsertion,
   type TriggerMatch,
   type TriggerRule,
 }
