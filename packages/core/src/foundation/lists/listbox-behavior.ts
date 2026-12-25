@@ -4,6 +4,7 @@ import {
   type ListData,
   type ListFilter,
   type ListHighlightDetails,
+  type ReadonlyListData,
 } from "./listbox-engine"
 import { listStep } from "./listbox-keyboard"
 import { optionId } from "./listbox-keys"
@@ -37,7 +38,7 @@ type ListboxBehaviorOptions<State extends object, T = string> = {
   /** `"real"` moves focus to the highlighted option. `"virtual"` keeps it where it is, like in an input that points `aria-activedescendant` at `activeId(state)`. Defaults to `"real"`. */
   focus?: "real" | "virtual"
   /** The options as data: items, plain strings, groups and separators. Without it, the bound parts are the options, in document order. */
-  items?: () => ListData<T>
+  items?: () => ReadonlyListData<T>
   /** The text options are filtered by. Empty shows every option. */
   query?: () => string
   /** How `query` narrows the options. A function that returns a number ranks them too, best first. Defaults to `"contains"`. */

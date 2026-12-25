@@ -20,6 +20,7 @@ import {
   type ListGroup,
   type ListItem,
   type ListStatusState,
+  type ReadonlyListData,
 } from "../../foundation/lists/listbox"
 import {
   type ItemIconProps,
@@ -235,9 +236,9 @@ type CommandOptions = {
    */
   pendingAnnouncement?: string
   /** The commands as data. Renders them for you, ranked as the user types, with pages for commands that have `items`. */
-  items?: CommandData
+  items?: ReadonlyListData<string, CommandDataItem>
   /** Commands shown instead of `items` on the first page while the search is empty, like recent or suggested ones. Groups work, like `{ type: "group", label: "Suggestions", items }`. Needs `items`. */
-  emptyItems?: CommandData
+  emptyItems?: ReadonlyListData<string, CommandDataItem>
   /**
    * How typing narrows the list: `"fuzzy"` keeps commands with the text's letters in order, best
    * matches first; `"contains"` and `"startsWith"` match the text itself. A function returns a score

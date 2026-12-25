@@ -17,6 +17,7 @@ import {
   type SearchFilter,
   type ListHighlightDetails,
 } from "@ui-sdk/core/autocomplete"
+import type { ReadonlyListData } from "@ui-sdk/core/renderer"
 import {
   defineComponent,
   h,
@@ -96,8 +97,8 @@ const Autocomplete = /* @__PURE__ */ renderless(
       defaultValue: { type: String, default: undefined },
       open: optionalBoolean,
       defaultOpen: optionalBoolean,
-      items: Array as PropType<ListData<string>>,
-      emptyItems: Array as PropType<ListData<string>>,
+      items: Array as PropType<ReadonlyListData<string>>,
+      emptyItems: Array as PropType<ReadonlyListData<string>>,
       announcement: Function as PropType<
         (change: ListAnnouncement) => string | null | undefined
       >,

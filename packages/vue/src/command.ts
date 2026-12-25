@@ -9,12 +9,14 @@ import {
   type CommandActionDetails,
   type CommandController,
   type CommandData,
+  type CommandDataItem,
   type CommandPagesChangeReason,
   type CommandQueryChangeReason,
   type CommandValueChangeDetails,
   type ListAnnouncement,
   type SearchFilter,
 } from "@ui-sdk/core/command"
+import type { ReadonlyListData } from "@ui-sdk/core/renderer"
 import {
   defineComponent,
   Fragment,
@@ -106,8 +108,8 @@ const Command = withElement(
       onAction: Function as PropType<
         (value: string, details: CommandActionDetails) => unknown
       >,
-      items: Array as PropType<CommandData>,
-      emptyItems: Array as PropType<CommandData>,
+      items: Array as PropType<ReadonlyListData<string, CommandDataItem>>,
+      emptyItems: Array as PropType<ReadonlyListData<string, CommandDataItem>>,
       filter: {
         type: [String, Boolean, Function] as PropType<SearchFilter<string>>,
         default: undefined,

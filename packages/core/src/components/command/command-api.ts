@@ -82,7 +82,7 @@ function initialCommandState(options: CommandOptions): CommandStore {
     composingFrom: null,
     pages: options.pages ?? options.defaultPages ?? [],
     queries: [],
-    items: options.items,
+    items: options.items as CommandData | undefined,
     status: options.status ?? "idle",
     pending: [],
     error: null,
@@ -100,7 +100,7 @@ function initialCommandState(options: CommandOptions): CommandStore {
 
 function syncCommandState(options: CommandOptions) {
   return {
-    items: options.items,
+    items: options.items as CommandData | undefined,
     status: options.status ?? "idle",
     ...(options.value === undefined ? {} : { value: options.value }),
     ...(options.query === undefined ? {} : { query: options.query }),
@@ -162,7 +162,9 @@ function commandApiBody(
 
   // Commands shown on the first page while the search is empty.
   const emptyItems = () =>
-    store.get().pages.length ? undefined : options().emptyItems
+    store.get().pages.length
+      ? undefined
+      : (options().emptyItems as CommandData | undefined)
 
   const core = createAutocompleteCore(context, {
     query: () => store.get().composingFrom ?? store.get().query,
@@ -255,7 +257,7 @@ function commandApiBody(
     // A command from the data, whether the list renders it or you do.
     const data =
       findCommand(store.get().items, key) ??
-      findCommand(options().emptyItems, key)
+      findCommand(options().emptyItems as CommandData | undefined, key)
     if (!props && !data) {
       return
     }

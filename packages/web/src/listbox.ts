@@ -1,6 +1,5 @@
 import {
   listbox,
-  type ListData,
   type ListboxApi,
   type ListboxOptions,
 } from "@ui-sdk/core/listbox"
@@ -86,14 +85,14 @@ function defineListboxElements() {
         if (!items) {
           return
         }
-        adoptDefaultValue(el, items as ListData<unknown>, api)
+        adoptDefaultValue(el, items, api)
         // A windowed list writes its rows itself and passes every item as data.
         if (el.querySelector("ui-listbox-item")) {
           return
         }
         const fresh = renderListItems(
           "ui-listbox",
-          items as ListData<unknown>,
+          items,
           api.internal.keyOf,
           templateOf(el)
         )

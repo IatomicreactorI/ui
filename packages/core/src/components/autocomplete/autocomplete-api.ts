@@ -28,6 +28,7 @@ import {
   highlightedValue,
   highlightFromCode,
   type Listbox,
+  type ListData,
 } from "../../foundation/lists/listbox"
 import { noListing } from "../../foundation/lists/listbox-listing"
 import { isDisabled } from "../../foundation/lists/listbox-parts"
@@ -82,7 +83,7 @@ function initialAutocompleteState(
     composingFrom: null,
     initial: options.defaultValue ?? "",
     highlighted: null,
-    items: options.items,
+    items: options.items as ListData<string> | undefined,
     status: options.status ?? "idle",
     listed: false,
     labeled: false,
@@ -105,7 +106,7 @@ function initialAutocompleteState(
 
 function syncAutocompleteState(options: AutocompleteOptions) {
   return {
-    items: options.items,
+    items: options.items as ListData<string> | undefined,
     status: options.status ?? "idle",
     inline: !!options.inlineComplete,
     disabled: !!options.disabled,
@@ -163,7 +164,7 @@ function autocompleteApiBody(
   const core = createAutocompleteCore(context, {
     query: () => store.get().composingFrom ?? store.get().query,
     items: () => store.get().items,
-    emptyItems: () => options().emptyItems,
+    emptyItems: () => options().emptyItems as ListData<string> | undefined,
     // Suggestions are strings, so a filter for them reads every item the engine passes.
     filter: () => (options().filter ?? "contains") as SearchFilter<unknown>,
     autoHighlight: () =>

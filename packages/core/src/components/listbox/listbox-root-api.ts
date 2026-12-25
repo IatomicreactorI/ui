@@ -93,7 +93,7 @@ function syncListboxStore(options: ListboxOptions<any, any>) {
     required: !!options.required,
     name: options.name,
     form: options.form,
-    items: options.items,
+    items: options.items as ListData<unknown> | undefined,
     // Like a native select's default, changing it changes what a reset returns to.
     ...(options.defaultValue === undefined
       ? {}

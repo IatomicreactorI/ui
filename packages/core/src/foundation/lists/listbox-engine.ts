@@ -54,6 +54,16 @@ type ListData<T = string, Item extends ListItem<T> = ListItem<T>> = (
   Item | ListGroup<T, Item> | ListSeparator | (T & string)
 )[]
 
+type ReadonlyGroup<T, Item extends ListItem<T>> = Omit<ListGroup, "items"> & {
+  items: readonly (Item | (T & string))[]
+}
+
+// What an `items` option takes. A list is only read, so its arrays can be
+// readonly, and `ListData` fits as it is.
+type ReadonlyListData<T, Item extends ListItem<T> = ListItem<T>> = readonly (
+  Item | ReadonlyGroup<T, Item> | ListSeparator | (T & string)
+)[]
+
 /**
  * How typing narrows the list. `"contains"` keeps items whose label or keywords
  * contain the text, and `"startsWith"` those that start with it, ignoring case
@@ -123,7 +133,11 @@ function capData<T>(data: ListData<T>, maxVisible: number) {
 }
 
 // Every item in data, in order, with the group it's in.
-function flattenData<T>(data: ListData<T>, toKey: (value: unknown) => string) {
+function flattenData<T>(
+  items: ReadonlyListData<T>,
+  toKey: (value: unknown) => string
+) {
+  const data = items as ListData<T>
   const entries: ListEntry[] = []
   for (let index = 0; index < data.length; index++) {
     const entry = data[index]
@@ -1498,6 +1512,7 @@ export {
   type ListItem,
   type ListSeparator,
   type ListStatusState,
+  type ReadonlyListData,
   revealInList,
   revealInWindow,
   toListItem,

@@ -307,4 +307,5 @@ export {
   type Listbox,
   type ListSeparator,
   type ListStatusState,
+  type ReadonlyListData,
 } from "./listbox-engine"

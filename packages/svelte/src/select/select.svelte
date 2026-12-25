@@ -13,10 +13,10 @@ Picks one value, or several with `multiple`, from a list in a popup.
     TextChangeDetails,
   } from "@ui-sdk/core"
   import type { AsyncOptionsStatus } from "@ui-sdk/core/async-options"
+  import type { ReadonlyListData } from "@ui-sdk/core/renderer"
   import {
     select as selectPrimitive,
     type ListAnnouncement,
-    type ListData,
     type ListFilter,
     type ListHighlightDetails,
     type SelectController,
@@ -97,9 +97,9 @@ Picks one value, or several with `multiple`, from a list in a popup.
     /** Whether the list starts open, when uncontrolled. */
     defaultOpen?: boolean
     /** The items as data. Renders them for you. */
-    items?: ListData<T>
+    items?: ReadonlyListData<T>
     /** What the list shows while the search is empty, like recent choices. */
-    emptyItems?: ListData<T>
+    emptyItems?: ReadonlyListData<T>
     /** The search text. Bind it with `bind:query` to control it. */
     query?: string
     /** The search text at first, when uncontrolled. */

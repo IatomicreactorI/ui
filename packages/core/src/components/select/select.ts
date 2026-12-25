@@ -23,6 +23,7 @@ import {
   type ListFilter,
   type ListHighlightDetails,
   type ListStatusState,
+  type ReadonlyListData,
 } from "../../foundation/lists/listbox"
 import {
   type ItemIconProps,
@@ -293,9 +294,9 @@ type SelectSharedOptions<T = string> = PortalProps & {
   /** Runs once the list has finished opening or closing, after any animation. */
   onOpenChangeComplete?: (open: boolean) => void
   /** The items as data. Renders the list for you, and lets the trigger show labels and find items by typing before the list has ever opened. */
-  items?: ListData<T>
+  items?: ReadonlyListData<T>
   /** Items shown instead of `items` while the search field is empty, like recent choices. Groups work, like `{ type: "group", label: "Recent", items }`. Needs `items` and a `SelectInput`. */
-  emptyItems?: ListData<T>
+  emptyItems?: ReadonlyListData<T>
   /** The text in the search field, which filters the list. Pass it to control it. Closing the list empties it. */
   query?: string
   /** The search field's text at first, when uncontrolled. */

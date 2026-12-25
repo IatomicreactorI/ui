@@ -11,6 +11,7 @@ import {
   type ListFilter,
   type ListHighlightDetails,
   type Listbox,
+  type ReadonlyListData,
 } from "./listbox"
 import { isSelectAll, optionId } from "./listbox-keys"
 import { noListing, type Listing } from "./listbox-listing"
@@ -31,8 +32,8 @@ type ListControlOptions = {
   required?: boolean
   name?: string
   form?: string
-  items?: ListData<any>
-  emptyItems?: ListData<any>
+  items?: ReadonlyListData<any>
+  emptyItems?: ReadonlyListData<any>
   filter?: ListFilter<any>
   status?: AsyncOptionsStatus
   loop?: boolean
@@ -107,7 +108,7 @@ function initialListControlState(
     name: options.name,
     form: options.form,
     formDisabled: false,
-    items: options.items,
+    items: options.items as ListData<unknown> | undefined,
     labels: 0,
     icons: 0,
     pageLocale: null as string | null,
@@ -131,7 +132,7 @@ function syncListControlState(options: ListControlOptions) {
     required: !!options.required,
     name: options.name,
     form: options.form,
-    items: options.items,
+    items: options.items as ListData<unknown> | undefined,
     status: options.status ?? ("idle" as AsyncOptionsStatus),
     // Like a native control's default, changing it changes what a reset returns to.
     ...(options.defaultValue === undefined
@@ -188,7 +189,7 @@ function createListControl<
     onDestroy: context.onDestroy,
     focus: config.focus,
     items: () => store.get().items,
-    emptyItems: () => options().emptyItems,
+    emptyItems: () => options().emptyItems as ListData<unknown> | undefined,
     showEmpty: config.showEmpty,
     toKey,
     filter: config.filter,

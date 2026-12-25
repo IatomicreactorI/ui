@@ -10,7 +10,7 @@ A search field over an always-open list of commands. Renders a `div` around them
     command as commandPrimitive,
     type CommandActionDetails,
     type CommandController,
-    type CommandData,
+    type CommandDataItem,
     type CommandPagesChangeReason,
     type CommandQueryChangeReason,
     type CommandState,
@@ -18,6 +18,7 @@ A search field over an always-open list of commands. Renders a `div` around them
     type ListAnnouncement,
     type SearchFilter,
   } from "@ui-sdk/core/command"
+  import type { ReadonlyListData } from "@ui-sdk/core/renderer"
   import { sameShape } from "../bindable.svelte"
   import Part from "../part.svelte"
   import { provideInstance } from "../instance"
@@ -76,9 +77,9 @@ A search field over an always-open list of commands. Renders a `div` around them
     /** What screen readers hear once a command has been pending for a second. An empty string says nothing. */
     pendingAnnouncement?: string
     /** The commands as data. Renders them for you, ranked as the user types, with pages for commands that have `items`. */
-    items?: CommandData
+    items?: ReadonlyListData<string, CommandDataItem>
     /** Commands shown instead of `items` on the first page while the search is empty, like recent ones. Needs `items`. */
-    emptyItems?: CommandData
+    emptyItems?: ReadonlyListData<string, CommandDataItem>
     /** How typing narrows the list: `"fuzzy"`, `"contains"`, `"startsWith"`, a scoring function, or `false` to keep every command. */
     filter?: SearchFilter<string>
     /** What screen readers hear after typing pauses, when no `CommandStatus` is rendered. Return null for nothing. */

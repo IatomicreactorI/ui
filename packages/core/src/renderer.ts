@@ -141,6 +141,7 @@ export {
   itemKey,
   type ListEmptyState,
   type ListStatusState,
+  type ReadonlyListData,
 } from "./foundation/lists/listbox-engine"
 export type { ListItemTextState } from "./foundation/lists/listbox-search"
 export { selectAllKey } from "./foundation/lists/listbox-keys"

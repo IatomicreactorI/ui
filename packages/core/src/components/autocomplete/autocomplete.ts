@@ -26,6 +26,7 @@ import {
   type ListEmptyState,
   type ListHighlightDetails,
   type ListStatusState,
+  type ReadonlyListData,
 } from "../../foundation/lists/listbox"
 import {
   type ItemIconProps,
@@ -222,9 +223,9 @@ type AutocompleteOptions = PortalProps & {
    */
   onSubmit?: (value: string, details: AutocompleteSubmitDetails) => void
   /** The suggestions as data. Renders them for you, and filters them without rendering every one. */
-  items?: ListData<string>
+  items?: ReadonlyListData<string>
   /** Suggestions shown instead of `items` while the field is empty, like recent searches, with `openOnFocus`. Groups work, like `{ type: "group", label: "Recent", items }`. Needs `items`. */
-  emptyItems?: ListData<string>
+  emptyItems?: ReadonlyListData<string>
   /**
    * How typing narrows the suggestions: `"contains"`, `"startsWith"`, `"fuzzy"`, a function of the
    * item and the text, or `false` to keep every one, for results a server already filtered.

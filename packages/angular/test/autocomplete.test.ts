@@ -11,7 +11,6 @@ import {
   AutocompleteItemText,
   AutocompleteList,
   type AutocompleteSubmit,
-  type ListData,
 } from "../src/autocomplete"
 import { mount } from "./mount"
 
@@ -74,10 +73,11 @@ class Cities {
   `,
 })
 class Data {
-  readonly items: ListData<string> = [
+  // Readonly, so the template compiles only while `[items]` takes such a list.
+  readonly items = [
     "Lisbon",
     { type: "group", label: "Asia", items: ["Lahore"] },
-  ]
+  ] as const
 }
 
 const byId = (id: string) => document.getElementById(id)!

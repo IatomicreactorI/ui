@@ -48,6 +48,7 @@ export {
   type ListItem,
   type ListSeparator,
   type ListStatusState,
+  type ReadonlyListData,
   revealInList,
   toListItem,
 } from "./listbox"

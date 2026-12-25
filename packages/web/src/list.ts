@@ -1,5 +1,8 @@
-import { flattenData, itemKey } from "@ui-sdk/core/renderer"
-import type { ListData } from "@ui-sdk/core/select"
+import {
+  flattenData,
+  itemKey,
+  type ReadonlyListData,
+} from "@ui-sdk/core/renderer"
 
 // The <template> right inside an element. The parts it renders from data copy
 // the parts written there, with their classes and content.
@@ -87,7 +90,7 @@ function renderListItems(
     | "ui-autocomplete"
     | "ui-command"
     | "ui-listbox",
-  items: ListData<any>,
+  items: ReadonlyListData<any>,
   toKey: (value: unknown) => string = (value) => String(value),
   template?: HTMLTemplateElement | null
 ) {
@@ -139,7 +142,7 @@ function renderListItems(
 // Attributes hold strings. With object items, a string names the item whose value has that key.
 function valuesOf(
   keys: string[],
-  items: ListData<unknown> | undefined,
+  items: ReadonlyListData<unknown> | undefined,
   itemToValue?: (value: unknown) => string
 ) {
   if (!items) {
@@ -160,7 +163,7 @@ function valuesOf(
 // there from the start.
 function adoptDefaultValue(
   el: HTMLElement,
-  items: ListData<unknown> | undefined,
+  items: ReadonlyListData<unknown> | undefined,
   api:
     | {
         getValue: () => unknown
@@ -207,7 +210,7 @@ const isGenerated = (el: Element) => generatedItems.has(el)
 function renderData(
   list: Element,
   prefix: "ui-select" | "ui-autocomplete" | "ui-command",
-  visible: ListData<any>,
+  visible: ReadonlyListData<any>,
   template: HTMLTemplateElement | null,
   toKey?: (value: unknown) => string
 ) {

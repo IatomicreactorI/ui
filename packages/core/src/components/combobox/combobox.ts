@@ -19,6 +19,7 @@ import {
   type ListFilter,
   type ListHighlightDetails,
   type ListStatusState,
+  type ReadonlyListData,
 } from "../../foundation/lists/listbox"
 import {
   type ItemIconProps,
@@ -341,9 +342,9 @@ type ComboboxSharedOptions<T = string> = PortalProps & {
   /** With `multiple`, how many items can be selected. Once reached, the other items are disabled. */
   maxSelected?: number
   /** The items as data. Renders the list for you, and filters it without rendering every item. */
-  items?: ListData<T>
+  items?: ReadonlyListData<T>
   /** Items shown instead of `items` while the input is empty, like recent choices or suggestions. Groups work, like `{ type: "group", label: "Recent", items }`. Needs `items`. */
-  emptyItems?: ListData<T>
+  emptyItems?: ReadonlyListData<T>
   /**
    * How typing narrows the list: `"contains"`, `"startsWith"`, a function of the item and the text, whose numeric result also sorts data items, or `false` to keep every item, for results a server already filtered.
    * @defaultValue "contains"

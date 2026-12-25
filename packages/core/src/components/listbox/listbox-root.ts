@@ -12,6 +12,7 @@ import {
 import {
   type ListData,
   type ListHighlightDetails,
+  type ReadonlyListData,
 } from "../../foundation/lists/listbox"
 import { listboxSlots } from "./listbox-root-parts"
 import {
@@ -219,7 +220,7 @@ type ListboxSharedOptions<T = string> = {
    */
   keepInView?: boolean
   /** The items as data. Renders them for you, and lets typing find items a virtualized list hasn't rendered. */
-  items?: ListData<T>
+  items?: ReadonlyListData<T>
   /** The string an item's value submits as and is identified by, for object values. Strings pass through, and objects use their `value` or `id`. */
   itemToValue?: (value: T) => string
   /** Whether an item's value is the selected value, for object values that aren't the same object. */

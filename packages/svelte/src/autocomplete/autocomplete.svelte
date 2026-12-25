@@ -14,10 +14,10 @@ A text field that suggests as you type. The text is the value. Renders no elemen
     type AutocompleteSubmitDetails,
     type AutocompleteValueChangeDetails,
     type ListAnnouncement,
-    type ListData,
     type ListHighlightDetails,
     type SearchFilter,
   } from "@ui-sdk/core/autocomplete"
+  import type { ReadonlyListData } from "@ui-sdk/core/renderer"
   import { setContext, type Snippet } from "svelte"
   import { sameShape } from "../bindable.svelte"
   import { useJoinField } from "../field/context"
@@ -76,9 +76,9 @@ A text field that suggests as you type. The text is the value. Renders no elemen
     /** Whether the suggestions start open, when uncontrolled. */
     defaultOpen?: boolean
     /** The suggestions as data. Renders them for you, and filters them without rendering every one. */
-    items?: ListData<string>
+    items?: ReadonlyListData<string>
     /** Suggestions shown instead of `items` while the field is empty, like recent searches, with `openOnFocus`. Needs `items`. */
-    emptyItems?: ListData<string>
+    emptyItems?: ReadonlyListData<string>
     /** What screen readers hear after typing pauses, when no `AutocompleteStatus` is rendered. Return null for nothing. */
     announcement?: (change: ListAnnouncement) => string | null | undefined
     /** How typing narrows the suggestions: `"contains"`, `"startsWith"`, `"fuzzy"`, a function of the item and the text, or `false` to keep every one, for results a server already filtered. */
