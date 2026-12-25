@@ -61,12 +61,14 @@ type BindDragOptions = {
  * capture, and listens on the document too, so the gesture keeps going
  * outside the element, outside the window, and when the element moves in the
  * document. With a `threshold`, the capture waits until the pointer passes
- * it. The window losing focus ends it as canceled, since the release can
- * then happen where the page never hears it. Moves arrive at most once per
- * frame. A release after the pointer moved past `dragThreshold` swallows the
- * click it sends, so a drag never presses what it ends on, like a link.
- * Returns a cleanup that ends it without calling `onEnd`; call it when the
- * component is destroyed.
+ * it. The release is heard before it reaches the element, so a handler in
+ * the page that stops the event can't leave the drag running. The window
+ * losing focus ends it as canceled, since the release can then happen where
+ * the page never hears it. Moves arrive at most once per frame. A release
+ * after the pointer moved past `dragThreshold` swallows the click it sends,
+ * so a drag never presses what it ends on, like a link. Returns a cleanup
+ * that ends it without calling `onEnd`; call it when the component is
+ * destroyed.
  *
  * ```ts
  * on: {
@@ -203,16 +205,14 @@ function bindDrag(
 
   const onBlur = () => end(lostPointer(view, pending.event), true)
 
-  const listeners: [string, (event: PointerEvent) => void][] = [
-    ["pointermove", onMove],
-    ["pointerup", onUp],
-    ["pointercancel", onCancel],
-  ]
   // Listening on the document too covers pointers the element couldn't
-  // capture, and the moves pointer lock sends to the locked element.
-  for (const [type, listener] of listeners) {
-    el.ownerDocument.addEventListener(type, listener as EventListener)
-  }
+  // capture, and the moves pointer lock sends to the locked element. The
+  // release is heard in capture, before a handler in the page can stop it.
+  const offs = [
+    on(el.ownerDocument, "pointermove", onMove),
+    on(el.ownerDocument, "pointerup", onUp, { capture: true }),
+    on(el.ownerDocument, "pointercancel", onCancel, { capture: true }),
+  ]
   if (started && options.cancelOnEscape) {
     el.ownerDocument.addEventListener("keydown", onEscape, true)
   }
@@ -223,9 +223,7 @@ function bindDrag(
       view.cancelAnimationFrame(frame)
     }
     frame = 0
-    for (const [type, listener] of listeners) {
-      el.ownerDocument.removeEventListener(type, listener as EventListener)
-    }
+    offs.forEach((off) => off())
     el.ownerDocument.removeEventListener("keydown", onEscape, true)
     view.removeEventListener("blur", onBlur)
     if (el.hasPointerCapture?.(pointerId)) {
@@ -378,14 +376,21 @@ function createDragSession(onDestroy?: (cleanup: () => void) => void) {
             },
           })
         }),
-        on(doc, "pointerup", (up) => {
-          if (!ours(up)) {
-            return
-          }
-          stopWaiting()
-          onTap?.(up)
+        on(
+          doc,
+          "pointerup",
+          (up) => {
+            if (!ours(up)) {
+              return
+            }
+            stopWaiting()
+            onTap?.(up)
+          },
+          { capture: true }
+        ),
+        on(doc, "pointercancel", (cancel) => ours(cancel) && stopWaiting(), {
+          capture: true,
         }),
-        on(doc, "pointercancel", (cancel) => ours(cancel) && stopWaiting()),
       ]
       const waiting = { down, cancel: stopWaiting }
       running = waiting

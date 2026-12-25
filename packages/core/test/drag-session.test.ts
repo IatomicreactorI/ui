@@ -118,6 +118,25 @@ describe("createDragSession", () => {
     expect(drags.accepts(press("pointerdown", { pointerId: 2 }))).toBe(true)
   })
 
+  test.each(["pointerup", "pointercancel"])(
+    "a %s that a handler in the page stops still ends a press waiting in startOnMove",
+    (type) => {
+      const { drags, el } = session()
+      el.addEventListener(type, (event) => event.stopPropagation())
+      const pick = vi.fn(() => true)
+      const down = press("pointerdown", { pointerType: "pen" })
+      drags.accepts(down)
+      drags.startOnMove(el, down, { pick, onMove: () => {}, onEnd: () => {} })
+      el.dispatchEvent(press(type, { pointerType: "pen" }))
+      // A pen still moves the pointer after it lifts.
+      document.dispatchEvent(
+        press("pointermove", { pointerType: "pen", buttons: 0, clientX: 20 })
+      )
+      expect(pick).not.toHaveBeenCalled()
+      expect(drags.accepts(press("pointerdown", { pointerId: 2 }))).toBe(true)
+    }
+  )
+
   test("a press startOnMove lets go of, like a scroll, leaves the way clear for the next", () => {
     const { drags, el } = session()
     const onEnd = vi.fn()
@@ -462,6 +481,29 @@ test("a slider drag the browser cancels still commits where it got to", async ()
   expect(onValueCommit).toHaveBeenCalledTimes(1)
   expect(onValueCommit.mock.calls[0][0]).toBe(40)
 })
+
+test.each(["pointerup", "pointercancel"])(
+  "a %s that a parent stops still ends a slider's drag, and commits where it got to",
+  async (type) => {
+    const onValueCommit = vi.fn()
+    const mounted = mountSlider({ onValueCommit })
+    destroy.push(mounted.unmount)
+    mounted.root.addEventListener(type, (event) => event.stopPropagation())
+    const control = mounted.part("control")!
+    const pen = { pointerType: "pen", clientY: 5 }
+    control.dispatchEvent(press("pointerdown", { ...pen, clientX: 10 }))
+    control.dispatchEvent(press("pointermove", { ...pen, clientX: 70 }))
+    control.dispatchEvent(press(type, { ...pen, clientX: 70 }))
+    // A pen still moves the pointer after it lifts.
+    document.dispatchEvent(
+      press("pointermove", { ...pen, buttons: 0, clientX: 90 })
+    )
+    await frame()
+    expect(mounted.state.active).toBeNull()
+    expect(mounted.state.value).toBe(70)
+    expect(onValueCommit.mock.calls.map(([value]) => value)).toEqual([70])
+  }
+)
 
 test("a new press on a slider that the old drag's commit disabled, like through a fieldset, changes nothing", () => {
   const mounted = mountSlider({
