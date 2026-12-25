@@ -1,5 +1,6 @@
 // @vitest-environment node
 // In server HTML, the parts rendered after a part given an id point at that id.
+import * as React from "react"
 import { renderToString } from "react-dom/server"
 import { expect, test } from "vitest"
 import {
@@ -9,6 +10,11 @@ import {
   DialogTrigger,
 } from "../src/dialog"
 import { Field, FieldControl, FieldDescription, FieldLabel } from "../src/field"
+import {
+  PasswordInput,
+  PasswordInputControl,
+  PasswordInputToggle,
+} from "../src/password-input"
 import { Popover, PopoverContent, PopoverTrigger } from "../src/popover"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../src/tabs"
 
@@ -125,4 +131,19 @@ test("a label after its control points at the id passed to the control", () => {
     </Field>
   )
   expect(attribute(html, "<label", "for")).toBe("email")
+})
+
+test("a password field's toggle controls the id passed to its control", () => {
+  const html = renderToString(
+    React.createElement(
+      PasswordInput,
+      null,
+      React.createElement(PasswordInputControl, { id: "my-password" }),
+      React.createElement(PasswordInputToggle, {
+        "aria-label": "Show password",
+      })
+    )
+  )
+  expect(html).toContain('id="my-password"')
+  expect(html).toContain('aria-controls="my-password"')
 })

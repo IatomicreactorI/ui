@@ -151,6 +151,7 @@ const PasswordInputControl = withElement(
         const value = context.value()
         return {
           ...attrs,
+          ...(props.id !== undefined && { id: props.id }),
           ...(value !== undefined
             ? { value }
             : { "^value": context.defaultValue() }),

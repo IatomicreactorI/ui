@@ -12,7 +12,6 @@ form attributes come from <PasswordInput>.
   import { usePasswordInput } from "./context"
 
   let {
-    id,
     render,
     children,
     ...rest
@@ -20,7 +19,7 @@ form attributes come from <PasswordInput>.
 
   const passwordInput = usePasswordInput("PasswordInputControl")
   const control = useHandlePart(passwordInput, "control", () => ({
-    id: id ?? undefined,
+    id: rest.id ?? undefined,
   }))
   const field = passwordInput.field?.control(
     () => control.attrs.id as string | undefined,
