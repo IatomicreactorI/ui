@@ -30,7 +30,6 @@ import { createDragSession } from "../../foundation/drag-and-drop/pointer"
 import { trackSwipe } from "./swipe"
 import { tabbables } from "../../foundation/focus/tabbable"
 import { textOf } from "../../foundation/text/typeahead"
-import { registerShortcut } from "../../foundation/shortcuts/shortcuts"
 import {
   addToastStyles,
   focusAfterClose,
@@ -41,6 +40,7 @@ import {
   watchAttention,
   writeHeight,
 } from "./toast-dom"
+import { registerToastShortcut } from "./toast-shortcut"
 import { createToastTimers, type ToastPauseReason } from "./toast-timers"
 import {
   toast as sharedToaster,
@@ -611,12 +611,12 @@ function toastRegionApiBody(
       unregister()
       shortcut = next
       unregister = next
-        ? registerShortcut(next, () => focus(), {
-            layer: el,
-            // A function key, like F6, types nothing, so it works from text fields too.
-            allowInInput: /^F\d+$/i.test(next) || "modifier",
-            when: () => hasToasts(store.get().items),
-            description: "Move focus to notifications",
+        ? registerToastShortcut({
+            el,
+            keys: next,
+            newest: () =>
+              store.get().items.find((item) => !item.leaving)?.toast.order,
+            focus,
           })
         : () => {}
     }

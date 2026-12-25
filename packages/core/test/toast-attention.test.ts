@@ -29,9 +29,14 @@ const mouse = (type: string) =>
     pressure: 0.5,
   })
 
-function mountRegion() {
+const pressKey = (key: string) =>
+  (document.activeElement ?? document.body).dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+  )
+
+function mountRegion(options: { id?: string; shortcut?: string | null } = {}) {
   const toaster = createToaster({ overlays: createOverlays() })
-  const region = toastRegion({ id: "r", toaster })
+  const region = toastRegion({ id: "r", toaster, ...options })
   const el = document.body.appendChild(document.createElement("section"))
   cleanups.push(bind(region.part("region", {}), el), () => region.destroy())
   const show = (title: string) => {
@@ -94,6 +99,104 @@ test("the region's shortcut expands the stack after a pointer press", async () =
   close.dispatchEvent(mouse("pointerdown"))
   expect(region.api.focus()).toBe(true)
   expect(expanded()).toBe(true)
+})
+
+test("the region's shortcut moves focus to its newest toast, and again back where it was", async () => {
+  const { show } = mountRegion()
+  const opener = document.body.appendChild(document.createElement("button"))
+  const { root } = show("Saved")
+  await settle()
+  opener.focus()
+  pressKey("F6")
+  expect(document.activeElement).toBe(root)
+  pressKey("F6")
+  expect(document.activeElement).toBe(opener)
+})
+
+test("a shortcut two regions share moves focus to the newest toast, in the region bound first", async () => {
+  const first = mountRegion({ id: "first" })
+  const second = mountRegion({ id: "second" })
+  second.show("Saved")
+  const newest = first.show("Deleted")
+  await settle()
+  pressKey("F6")
+  expect(document.activeElement).toBe(newest.root)
+})
+
+test("a shortcut two regions share moves focus to the newest toast, in the region bound last", async () => {
+  const first = mountRegion({ id: "first" })
+  const second = mountRegion({ id: "second" })
+  first.show("Saved")
+  const newest = second.show("Deleted")
+  await settle()
+  pressKey("F6")
+  expect(document.activeElement).toBe(newest.root)
+})
+
+test("a shortcut two regions share skips the region left with no toasts", async () => {
+  const first = mountRegion({ id: "first" })
+  const second = mountRegion({ id: "second" })
+  const older = first.show("Saved")
+  second.show("Deleted")
+  await settle()
+  second.toaster.dismiss()
+  pressKey("F6")
+  expect(document.activeElement).toBe(older.root)
+})
+
+test("a shared shortcut pressed inside a region goes back where focus was, though another region has a newer toast", async () => {
+  const first = mountRegion({ id: "first" })
+  const second = mountRegion({ id: "second" })
+  const opener = document.body.appendChild(document.createElement("button"))
+  const older = first.show("Saved")
+  await settle()
+  opener.focus()
+  pressKey("F6")
+  expect(document.activeElement).toBe(older.root)
+  second.show("Deleted")
+  await settle()
+  pressKey("F6")
+  expect(document.activeElement).toBe(opener)
+})
+
+test("a region's own shortcut moves focus to it, though a region with another shortcut has a newer toast", async () => {
+  const first = mountRegion({ id: "first", shortcut: "F8" })
+  const second = mountRegion({ id: "second" })
+  const older = first.show("Saved")
+  second.show("Deleted")
+  await settle()
+  pressKey("F8")
+  expect(document.activeElement).toBe(older.root)
+})
+
+test("a newer toast in a region with no shortcut leaves another region's shortcut alone", async () => {
+  const first = mountRegion({ id: "first" })
+  const second = mountRegion({ id: "second", shortcut: null })
+  const older = first.show("Saved")
+  second.show("Deleted")
+  await settle()
+  pressKey("F6")
+  expect(document.activeElement).toBe(older.root)
+})
+
+test("a key two regions write differently, like F6 and f6, moves focus to the newest toast", async () => {
+  const first = mountRegion({ id: "first" })
+  const second = mountRegion({ id: "second", shortcut: "f6" })
+  second.show("Saved")
+  const newest = first.show("Deleted")
+  await settle()
+  pressKey("F6")
+  expect(document.activeElement).toBe(newest.root)
+})
+
+test("a key only one region takes moves focus to it, though a region it shares another key with has a newer toast", async () => {
+  const first = mountRegion({ id: "first", shortcut: "F6 F8" })
+  const second = mountRegion({ id: "second" })
+  const older = first.show("Saved")
+  second.show("Deleted")
+  await settle()
+  pressKey("F8")
+  expect(document.activeElement).toBe(older.root)
 })
 
 test("keyboard focus coming back from a popup expands the stack", async () => {
