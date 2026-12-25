@@ -12,7 +12,7 @@ import {
   itemKey,
   type ListData,
 } from "../src/foundation/lists/listbox"
-import { attrs } from "../src/foundation/kernel/part"
+import { attrs, partState } from "../src/foundation/kernel/part"
 import { createStore } from "../src/foundation/kernel/store"
 import { fakeElement } from "./selects"
 
@@ -520,5 +520,14 @@ describe("command headless", () => {
     })
     type(instance, "se")
     expect(onValueChange).not.toHaveBeenCalled()
+  })
+
+  test("the empty part waits for a load to end with no commands", () => {
+    const instance = command({ id: "c", items: [], status: "loading" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+    instance.setOptions({ id: "c", items: [], status: "error" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+    instance.setOptions({ id: "c", items: [], status: "idle" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: true })
   })
 })

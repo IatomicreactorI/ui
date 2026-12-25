@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest"
 import { combobox } from "../src/components/combobox/combobox"
-import { comboboxCreate } from "../src/components/combobox/combobox-parts"
+import {
+  comboboxCreate,
+  comboboxEmpty,
+} from "../src/components/combobox/combobox-parts"
+import { partState } from "../src/foundation/kernel/part"
 
 const frameworks = [
   { value: "next", label: "Next.js" },
@@ -169,6 +173,38 @@ describe("combobox headless", () => {
     expect(instance.api.getValue()).toEqual(["astro"])
     instance.setOptions({ ...options, items: [...frameworks] })
     expect(instance.api.getQuery()).toBe("astro")
+  })
+
+  test("the empty part stays hidden while items load and after a load fails", () => {
+    const instance = combobox({
+      id: "c",
+      items: [],
+      filter: false,
+      status: "loading",
+    })
+    instance.use(comboboxEmpty)
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+    instance.setOptions({ id: "c", items: [], filter: false, status: "error" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+  })
+
+  test("the empty part shows once a load ends with no items, until items arrive", () => {
+    const instance = combobox({
+      id: "c",
+      items: [],
+      filter: false,
+      status: "loading",
+    })
+    instance.use(comboboxEmpty)
+    instance.setOptions({ id: "c", items: [], filter: false, status: "idle" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: true })
+    instance.setOptions({
+      id: "c",
+      items: frameworks,
+      filter: false,
+      status: "idle",
+    })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
   })
 })
 

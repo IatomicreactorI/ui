@@ -279,9 +279,11 @@ type EmptyProps = {
   stash?: boolean
 }
 
-// Shown while no item matches. It stays in the page, so its message is announced when it appears.
+// Shown while no item matches and nothing is loading or failed. It stays in
+// the page, so its message is announced when it appears.
 function emptyPart<State extends OptionListState, Api extends OptionListApi>() {
   const isEmpty = (state: State, api: Api) =>
+    state.status === "idle" &&
     (api.internal.isEmpty as (state: State) => boolean)(state)
   return {
     // Internal: passed by renderers.

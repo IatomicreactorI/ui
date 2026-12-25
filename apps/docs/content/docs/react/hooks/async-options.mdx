@@ -51,7 +51,7 @@ export { MovieSearch }
 
 Pass `signal` to `fetch` so a newer search can cancel the request. The hook also cancels on unmount.
 
-`filter={false}` leaves matching and result order to the server. `status` tells the component when it's busy. Use `ComboboxStatus` and `ComboboxEmpty` to show loading, error, and empty messages, as in the demo.
+`filter={false}` leaves matching and result order to the server. `status` tells the component when it's busy. Use `ComboboxStatus` and `ComboboxEmpty` to show loading, error, and empty messages, as in the demo. `ComboboxEmpty` shows only once a load has finished with nothing to show.
 
 The same pattern works with [Select](../components/select#async-search), [Autocomplete](../components/autocomplete#async-suggestions), and [Command](../components/command#async-results).
 

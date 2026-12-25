@@ -3,6 +3,7 @@ import {
   triggerMenu,
   type TriggerMenuOptions,
 } from "../src/components/trigger-menu/trigger-menu"
+import { partState } from "../src/foundation/kernel/part"
 import { fakeEditor } from "./fake-editor"
 import { kept } from "./kept"
 
@@ -33,4 +34,13 @@ test("a menu with nothing matching opens once the status option is loading", () 
   expect(instance.get().open).toBe(false)
   instance.setOptions({ ...options, status: "loading" })
   expect(instance.get().open).toBe(true)
+})
+
+test("the empty part waits for the status option to be idle", () => {
+  const { instance, options } = loading()
+  expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+  instance.setOptions({ ...options, status: "error" })
+  expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+  instance.setOptions({ ...options, status: "idle" })
+  expect(partState(instance.part("empty"))).toMatchObject({ empty: true })
 })

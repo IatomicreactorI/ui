@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from "vitest"
 import { select } from "../src/components/select/select"
+import { selectEmpty } from "../src/components/select/select-parts"
+import { partState } from "../src/foundation/kernel/part"
 
 const fruits = [
   { value: "apple", label: "Apple" },
@@ -46,5 +48,15 @@ describe("select headless", () => {
       "apple",
       expect.objectContaining({ reason: "imperative", event })
     )
+  })
+
+  test("the empty part waits for a load to end with no items", () => {
+    const instance = select({ id: "s", items: [], status: "loading" })
+    instance.use(selectEmpty)
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+    instance.setOptions({ id: "s", items: [], status: "error" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+    instance.setOptions({ id: "s", items: [], status: "idle" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: true })
   })
 })

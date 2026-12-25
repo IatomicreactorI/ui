@@ -71,7 +71,7 @@ Keep `disconnect` and call it when removing this view. It removes listeners, uns
 
 Pass `signal` to `fetch` so a newer search can cancel the request. `filter="false"` leaves matching and result order to the server. Set `items` and `status` as properties, as shown above.
 
-Use the component's status and empty parts to show loading, error, and empty messages, as in the demo. The same pattern works with [Select](../components/select#async-search), [Autocomplete](../components/autocomplete#async-suggestions), and [Command](../components/command#async-results).
+Use the component's status and empty parts to show loading, error, and empty messages, as in the demo. The empty part shows only once a load has finished with nothing to show. The same pattern works with [Select](../components/select#async-search), [Autocomplete](../components/autocomplete#async-suggestions), and [Command](../components/command#async-results).
 
 ## Choose When to Load
 

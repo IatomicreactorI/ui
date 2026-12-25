@@ -55,7 +55,7 @@ export class MovieSearch {
 
 `movies.state` is a signal, so the template follows each load. Pass `signal` to `fetch` so a newer search can cancel the request. The helper cancels when the component is destroyed. `[filter]="false"` leaves matching and ordering to the server.
 
-Use `uiComboboxStatus` and `uiComboboxEmpty` to show loading, error, and empty messages, as in the demo. The same pattern works with [Select](../components/select#async-search), [Autocomplete](../components/autocomplete#async-suggestions), and [Command](../components/command#async-results).
+Use `uiComboboxStatus` and `uiComboboxEmpty` to show loading, error, and empty messages, as in the demo. `uiComboboxEmpty` shows only once a load has finished with nothing to show. The same pattern works with [Select](../components/select#async-search), [Autocomplete](../components/autocomplete#async-suggestions), and [Command](../components/command#async-results).
 
 ## Choose When to Load
 

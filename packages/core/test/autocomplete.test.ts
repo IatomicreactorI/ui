@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest"
 import { autocomplete } from "../src/components/autocomplete/autocomplete"
+import { attrs, partState } from "../src/foundation/kernel/part"
 
 const fruits = [
   "Apple",
@@ -280,5 +281,38 @@ describe("autocomplete headless", () => {
     type(instance, "ab")
     expect(instance.api.getValue()).toBe("a")
     expect(keys(instance)).toEqual(["Apple", "Apricot", "Banana"])
+  })
+
+  test("the empty part stays hidden while suggestions load and after a load fails", () => {
+    const instance = autocomplete({
+      id: "a",
+      items: [],
+      filter: false,
+      status: "loading",
+    })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+    expect(attrs(instance.part("empty"))["data-empty"]).toBeUndefined()
+    instance.setOptions({ id: "a", items: [], filter: false, status: "error" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
+    expect(attrs(instance.part("empty"))["data-empty"]).toBeUndefined()
+  })
+
+  test("the empty part shows once a load ends with no suggestions, until some arrive", () => {
+    const instance = autocomplete({
+      id: "a",
+      items: [],
+      filter: false,
+      status: "loading",
+    })
+    instance.setOptions({ id: "a", items: [], filter: false, status: "idle" })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: true })
+    expect(attrs(instance.part("empty"))["data-empty"]).toBe("")
+    instance.setOptions({
+      id: "a",
+      items: fruits,
+      filter: false,
+      status: "idle",
+    })
+    expect(partState(instance.part("empty"))).toMatchObject({ empty: false })
   })
 })

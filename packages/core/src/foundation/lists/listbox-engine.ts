@@ -252,7 +252,7 @@ type KnownItem = {
 type ListEmptyState = {
   /** Whether results are loading. */
   loading: boolean
-  /** Whether no item matches. */
+  /** Whether no item matches. False while results load and after a load fails. */
   empty: boolean
   /** The text the list is filtered by. */
   query: string

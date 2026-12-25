@@ -903,7 +903,7 @@ function triggerMenuApiBody(
         })
       },
       isEmpty: (state: TriggerMenuState) =>
-        (state.status ?? state.loading) !== "loading" &&
+        (state.status ?? state.loading) === "idle" &&
         (!!state.items || state.settled) &&
         !listbox.entries().length,
       itemProps: (key: string) => context.props<ItemMeta>("item", key),
