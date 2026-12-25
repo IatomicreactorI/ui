@@ -81,10 +81,10 @@ function mount(
     const heading = el("heading", "heading", {}, "h2", root)
     const headingState = partState(heading.part) as {
       label: string
-      month: string
+      month: string | null
     }
     heading.el.textContent = headingState.label
-    heading.el.dataset.month = headingState.month
+    heading.el.dataset.month = headingState.month ?? ""
     el("previous", "previous", {}, "button", root)
     el("next", "next", {}, "button", root)
     const { months } = instance.get() as { months: number }
@@ -424,6 +424,28 @@ describe("calendar", () => {
     expect(
       attrs(instance.part("day", { value: "2026-10-16" }))["aria-current"]
     ).toBeUndefined()
+  })
+
+  test("with only today to pick it, the server renders no month and the client picks today's", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 9, 16, 12), toFake: ["Date"] })
+    const server = calendar({ id: "s" }) as PrimitiveInstance
+    expect(server.get()).toMatchObject({ month: null, today: null })
+    expect(partState(server.part("heading", {}))).toEqual({
+      month: null,
+      label: "",
+    })
+    expect(partState(server.part("grid", { offset: 0 }))).toMatchObject({
+      month: null,
+      weeks: [],
+    })
+    expect(attrs(server.part("next", {}))["aria-disabled"]).toBe("true")
+
+    const onMonthChange = vi.fn()
+    const { instance, heading } = mount({ today: undefined, onMonthChange })
+    await tick()
+    expect(heading()).toBe("October 2026")
+    expect(instance.api.getMonth()).toBe("2026-10")
+    expect(onMonthChange).not.toHaveBeenCalled()
   })
 
   test("arrow keys move by day and week, into the next month as it renders", async () => {
@@ -1208,6 +1230,22 @@ describe("calendar", () => {
     const years = (partState(open.part("year-select")) as CalendarSelectState)
       .options
     expect([years[0].value, years.at(-1)!.value]).toEqual([1980, 2000])
+  })
+
+  test("a select whose options render after the client picks the month shows that month", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 9, 16, 12), toFake: ["Date"] })
+    const instance = calendar({ id: "l" }) as PrimitiveInstance
+    const select = document.createElement("select")
+    document.body.append(select)
+    cleanups.push(bind(instance.part("month-select"), select))
+    cleanups.push(bind(instance.part("root"), document.createElement("div")))
+    for (const option of (
+      partState(instance.part("month-select")) as CalendarSelectState
+    ).options) {
+      select.append(new Option(option.label, String(option.value)))
+    }
+    await tick()
+    expect(select.value).toBe("10")
   })
 
   test("the year select labels a year below 100 as that year", () => {

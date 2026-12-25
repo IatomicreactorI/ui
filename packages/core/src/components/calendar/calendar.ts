@@ -81,8 +81,8 @@ function createCalendarController() {
       value: CalendarValue,
       options?: CalendarChangeOptions<CalendarValueChangeReason>
     ) => boolean
-    /** The first month shown, like `"2026-10"`. */
-    getMonth: () => ISOMonth
+    /** The first month shown, like `"2026-10"`. Null on the server when only today could pick it. */
+    getMonth: () => ISOMonth | null
     /** Shows a month first. Returns false when canceled or unchanged. */
     setMonth: (
       month: ISOMonth,
@@ -225,8 +225,8 @@ type CalendarOptions = {
 type CalendarState = {
   /** The selected value. */
   value: CalendarValue
-  /** The first month shown. */
-  month: ISOMonth
+  /** The first month shown. Null on the server when only today could pick it, until the client reads today. */
+  month: ISOMonth | null
   /** How it selects. */
   mode: CalendarMode
   /** Whether nothing can be picked or focused. */
@@ -244,8 +244,8 @@ type CalendarState = {
  * @stable
  */
 type CalendarHeadingState = {
-  /** The first month shown, to format the heading yourself. */
-  month: ISOMonth
+  /** The first month shown, to format the heading yourself. Null until the client reads today, like `month` on the root. */
+  month: ISOMonth | null
   /** The months shown in `monthFormat`, like "October 2026", or "October – November 2026". */
   label: string
 }
@@ -282,8 +282,8 @@ type CalendarSelectState = {
  * @stable
  */
 type CalendarStepState = {
-  /** The first month it shows. */
-  month: ISOMonth
+  /** The first month it shows. Null until the client reads today, like `month` on the root. */
+  month: ISOMonth | null
   /** Whether it can't go further, past `min` or `max`. */
   disabled: boolean
 }
@@ -306,8 +306,8 @@ type CalendarGridCell = {
  * @stable
  */
 type CalendarGridState = {
-  /** The month it shows: the first month shown, plus its `offset`. */
-  month: ISOMonth
+  /** The month it shows: the first month shown, plus its `offset`. Null, with no weeks, until the client reads today. */
+  month: ISOMonth | null
   /** The month's name and year in `monthFormat`, like "October 2026". */
   label: string
   /** The weekday of each column, 0 for Sunday, in the order they show. */

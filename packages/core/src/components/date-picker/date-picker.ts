@@ -119,7 +119,7 @@ function createDatePickerController() {
       options?: DatePickerChangeOptions<DatePickerValueChangeReason>
     ) => boolean
     /** The first month the calendar shows, like `"2026-10"`. */
-    getMonth: () => ISOMonth
+    getMonth: () => ISOMonth | null
     /** Shows a month first. Returns false when canceled or unchanged. */
     setMonth: (
       month: ISOMonth,

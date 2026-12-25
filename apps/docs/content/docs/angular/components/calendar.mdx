@@ -262,7 +262,7 @@ Use `value` with `(beforeValueChange)` and `month` with `(beforeMonthChange)` to
 
 ## Today
 
-Today gets `aria-current="date"` and `data-today`. When there is no selection or starting month, the calendar opens on today’s month. It reads today on the client; set `today` to pin a date explicitly.
+Today gets `aria-current="date"` and `data-today`. When there is no selection or starting month, the calendar opens on today’s month. It reads today on the client, so the server renders no month and the days fill in once the page loads. Set `defaultMonth` or `today` to render a month on the server.
 
 `timeZone` determines which date is today. It does not convert the selected date into another time zone.
 

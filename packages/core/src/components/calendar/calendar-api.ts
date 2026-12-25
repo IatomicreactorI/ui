@@ -66,7 +66,8 @@ import type {
 type CalendarModelState = {
   mode: CalendarMode
   value: CalendarValue
-  month: ISOMonth
+  // Null until the client reads today, when nothing else picks it.
+  month: ISOMonth | null
   // The date with the tab stop, null until days bind.
   focused: ISODate | null
   // A range's start while its end is being picked, and the date the end would be.
@@ -138,7 +139,7 @@ const blockedDate = (state: State, date: ISODate) =>
 const sameDates = (a: CalendarValue, b: CalendarValue) =>
   String(a) === String(b)
 const gridMonth = (state: State, offset: number | undefined) =>
-  addMonthsTo(state.month, offset ?? 0)
+  state.month === null ? null : addMonthsTo(state.month, offset ?? 0)
 const isOutside = (state: State, props: CalendarDayProps) =>
   monthOf(props.value) !== gridMonth(state, props.offset)
 
@@ -174,8 +175,13 @@ const refusedEnd = (state: State, date: ISODate) =>
   date !== state.anchor &&
   rangeTo(state.anchor, date, rangeRules(state)) === null
 
-// The month a calendar opens on: the selection's, else today's, within `min` and `max`.
-function initialMonth(options: CalendarOptions, value: CalendarValue) {
+// The month a calendar opens on: the selection's, else today's, within `min`
+// and `max`. Today is read on the client only, so the server renders none.
+function initialMonth(
+  options: CalendarOptions,
+  value: CalendarValue,
+  today = dateOrNull(options.today)
+) {
   if (isISOMonth(options.month)) {
     return options.month
   }
@@ -186,7 +192,9 @@ function initialMonth(options: CalendarOptions, value: CalendarValue) {
   if (selected) {
     return monthOf(selected)
   }
-  const today = dateOrNull(options.today) ?? todayDate(options.timeZone)
+  if (today === null) {
+    return null
+  }
   return monthOf(
     clampDate(today, dateOrNull(options.min), dateOrNull(options.max))
   )
@@ -215,6 +223,9 @@ function preferredDate(state: State) {
   if (preferredFor?.state === state) {
     return preferredFor.date
   }
+  if (state.month === null) {
+    return null
+  }
   const { start, end } = visibleRange(state.month, state.months)
   const shows = (date: ISODate) =>
     date >= start && date <= end && !blockedDate(state, date)
@@ -236,6 +247,9 @@ function preferredDate(state: State) {
 }
 
 function headingLabel(state: State) {
+  if (state.month === null) {
+    return ""
+  }
   const locale = localeOf(state)
   const options = { month: state.monthFormat, year: "numeric" } as const
   const first = `${state.month}-01`
@@ -272,6 +286,9 @@ function buildSelectState(
   kind: "month" | "year",
   locale: string
 ) {
+  if (state.month === null) {
+    return { value: 0, options: [], disabled: true }
+  }
   const year = Number(state.month.slice(0, 4))
   const first = state.min && monthOf(state.min)
   const last = state.max && monthOf(state.max)
@@ -307,6 +324,9 @@ function buildSelectState(
 
 // The first month a month or year select picks, kept between min and max.
 function selectedMonth(state: State, kind: "month" | "year", picked: number) {
+  if (state.month === null) {
+    return null
+  }
   const [year, month] = state.month.split("-")
   const target =
     kind === "month"
@@ -322,6 +342,9 @@ function selectedMonth(state: State, kind: "month" | "year", picked: number) {
 }
 
 function stepTarget(state: State, direction: -1 | 1) {
+  if (state.month === null) {
+    return { month: null, disabled: true }
+  }
   const by = state.pageBy === "page" ? state.months : 1
   const month = addMonthsTo(state.month, direction * by)
   const disabled =
@@ -350,21 +373,27 @@ function gridState(state: State, offset: number) {
     }
     grid = {
       month,
-      label: formatDate(`${month}-01`, locale, {
-        month: state.monthFormat,
-        year: "numeric",
-      }),
+      label:
+        month === null
+          ? ""
+          : formatDate(`${month}-01`, locale, {
+              month: state.monthFormat,
+              year: "numeric",
+            }),
       weekdays: Array.from(
         { length: 7 },
         (_, index) => (weekStartsOn + index) % 7
       ),
-      weeks: gridWeeks(month, {
-        weekStartsOn,
-        fixedWeeks: state.fixedWeeks,
-        showOutsideDays: state.showOutsideDays,
-        first,
-        last,
-      }),
+      weeks:
+        month === null
+          ? []
+          : gridWeeks(month, {
+              weekStartsOn,
+              fixedWeeks: state.fixedWeeks,
+              showOutsideDays: state.showOutsideDays,
+              first,
+              last,
+            }),
     }
     grids.set(key, grid)
   }
@@ -532,7 +561,11 @@ function calendarApi<
     return true
   }
 
-  function setMonth(month: ISOMonth, reason: MonthChangeReason, event?: Event) {
+  function setMonth(
+    month: ISOMonth | null,
+    reason: MonthChangeReason,
+    event?: Event
+  ) {
     if (!isISOMonth(month)) {
       return false
     }
@@ -558,7 +591,8 @@ function calendarApi<
   function reveal(date: ISODate, reason: MonthChangeReason, event?: Event) {
     const { months, pageBy } = store.get()
     const month = change.latest("month")
-    const first = monthToShow(date, month, months, pageBy)
+    const first =
+      month === null ? monthOf(date) : monthToShow(date, month, months, pageBy)
     if (first !== month) {
       setMonth(first, reason, event)
     }
@@ -767,7 +801,14 @@ function calendarApi<
         bindPageLocale(el, (pageLocale) => store.set({ pageLocale }))
         // Today on the client only, so server markup and hydration agree.
         if (options().today === undefined) {
-          store.set({ today: todayDate(options().timeZone) })
+          const today = todayDate(options().timeZone)
+          const state = store.get()
+          store.set({
+            today,
+            ...(state.month === null && {
+              month: monthOf(clampDate(today, state.min, state.max)),
+            }),
+          })
         }
       },
     },
@@ -841,7 +882,14 @@ function selectSlot<S extends State, A extends Pick<CalendarApi, "internal">>(
         }
       }
       write()
-      return store.subscribe(write)
+      // Options can render after the month they show, like the first month the client picks.
+      const observer = new MutationObserver(write)
+      observer.observe(select, { childList: true, subtree: true })
+      const unsubscribe = store.subscribe(write)
+      return () => {
+        observer.disconnect()
+        unsubscribe()
+      }
     },
   })
 }
@@ -903,10 +951,13 @@ function calendarSlots<
       attrs: (state, { props }) => {
         const month = gridMonth(state, props.offset)
         return {
-          "aria-label": formatDate(`${month}-01`, localeOf(state), {
-            month: "long",
-            year: "numeric",
-          }),
+          "aria-label":
+            month === null
+              ? undefined
+              : formatDate(`${month}-01`, localeOf(state), {
+                  month: "long",
+                  year: "numeric",
+                }),
           "aria-multiselectable": state.mode === "single" ? undefined : "true",
           "aria-readonly": state.readOnly ? "true" : undefined,
           "aria-disabled": isDisabled(state) ? "true" : undefined,
